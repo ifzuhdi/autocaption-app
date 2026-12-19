@@ -28,3 +28,4 @@ The tickets name no milestones, so these follow the build order in the engineeri
 
 ## Tickets
 - **#1 Model accuracy** ([PR 28](https://github.com/ifzuhdi/autocaption-app/pull/28)). Test: read `docs/proofs/model-accuracy.md`. Unsure: one 61 s English video only; the reference is your own captioned version, not checked by ear. Review: self-review of the diff, no findings (no code to test).
+- **#2 Mixed-language proof: skipped.** No mixed-language clip. Test: give me one, then run it through the app with language "Mixed". Unsure: whether per-piece language detection is good enough.

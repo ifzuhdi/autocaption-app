@@ -192,6 +192,12 @@ pub fn range(video: &Path, from: f64, to: f64, request: &Request, work: &Path, c
 
 fn listen(video: &Path, part: Option<(f64, f64)>, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
     let (python, script) = sidecar()?;
+    // An installed copy carries its own models; say plainly if they didn't arrive whole.
+    if let Some(folder) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
+        if python.starts_with(&folder) {
+            crate::models::check(&folder.join("models"))?;
+        }
+    }
     std::fs::create_dir_all(work).map_err(|e| failed(format!("A working folder couldn't be made ({e})."), "Check that your disk isn't full."))?;
     progress(&Progress { stage: "preparing".into(), fraction: 0.0, eta: None });
     let audio = work.join("audio.wav");
@@ -201,7 +207,7 @@ fn listen(video: &Path, part: Option<(f64, f64)>, request: &Request, work: &Path
     }
     let mut command = Command::new(python);
     command.arg("-u").arg(script).arg("--audio").arg(&audio).args(["--language", &request.language, "--model", &request.model]);
-    command.env("PYTHONUTF8", "1");
+    command.env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1");
     if let Some(models) = models() {
         command.env("AUTOCAPTION_MODELS", models);
     }

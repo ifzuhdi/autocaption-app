@@ -1,0 +1,33 @@
+import { h } from "./dom";
+import type { Style } from "./types";
+
+export interface StyleOptions {
+  style: Style;
+  fonts: string[];
+  change: (patch: Partial<Style>) => void;
+}
+
+/** Builds the Style tab from the current values; every change is sent as a small patch. */
+export function stylePanel({ style, fonts, change }: StyleOptions): Node[] {
+  const row = (label: string, input: HTMLElement) => h("label", { class: "row" }, h("span", {}, label), input);
+  const number = (label: string, key: keyof Style, min: number, max: number) =>
+    row(label, h("input", { type: "number", min: String(min), max: String(max), value: String(style[key]), onchange: (e: Event) => {
+      const value = (e.target as HTMLInputElement).valueAsNumber;
+      if (Number.isFinite(value)) change({ [key]: Math.max(min, Math.min(max, value)) });
+    } }));
+  const colour = (label: string, key: keyof Style) =>
+    row(label, h("input", { type: "color", value: String(style[key]), onchange: (e: Event) => change({ [key]: (e.target as HTMLInputElement).value }) }));
+  const toggle = (label: string, key: keyof Style) =>
+    row(label, h("input", { type: "checkbox", checked: Boolean(style[key]), onchange: (e: Event) => change({ [key]: (e.target as HTMLInputElement).checked }) }));
+  const section = (title: string, ...rows: Node[]) => h("section", {}, h("h3", {}, title), ...rows);
+
+  const font = h("select", { "aria-label": "Font", onchange: (e: Event) => change({ font: (e.target as HTMLSelectElement).value }) },
+    ...(fonts.includes(style.font) ? fonts : [style.font, ...fonts]).map((f) => h("option", { value: f, selected: f === style.font }, f)));
+
+  return [
+    section("Text", row("Font", font), number("Size", "size", 16, 300), toggle("Bold", "bold"), toggle("Uppercase", "uppercase"), colour("Colour", "color")),
+    section("Outline", colour("Colour", "outline_color"), number("Thickness", "outline", 0, 30)),
+    section("Shadow", colour("Colour", "shadow_color"), number("Distance", "shadow_distance", 0, 40), number("Softness", "shadow_blur", 0, 30)),
+    section("Box", toggle("Show a box", "box_on"), colour("Colour", "box_color"), number("Opacity %", "box_opacity", 0, 100)),
+  ];
+}

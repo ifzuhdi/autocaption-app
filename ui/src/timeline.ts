@@ -90,7 +90,7 @@ export function createTimeline(options: Options) {
       h("span", { class: "edge l", onpointerdown: (e: PointerEvent) => { e.stopPropagation(); options.onSelect(c.id, false); drag(e, c, "start"); } }),
       h("span", { class: "edge r", onpointerdown: (e: PointerEvent) => { e.stopPropagation(); options.onSelect(c.id, false); drag(e, c, "end"); } }),
       held > 2 && h("span", { class: "held", style: `width:${held}px` }),
-      c.overridden && h("span", { class: "dot", title: "Styled on its own" }));
+      c.style && h("span", { class: "dot", title: "Styled on its own" }));
     }));
     placeHead();
   }

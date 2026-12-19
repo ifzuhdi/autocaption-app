@@ -6,7 +6,7 @@ interface Progress { stage: string; fraction: number; eta: number | null }
 
 const STAGES: Record<string, string> = {
   preparing: "Preparing audio", loading: "Loading the speech model", transcribing: "Transcribing",
-  aligning: "Aligning words", rendering: "Rendering", exporting: "Exporting",
+  aligning: "Aligning words", rendering: "Rendering", exporting: "Exporting", preview: "Preparing a lighter preview",
 };
 
 const left = (s: number) => (s < 90 ? `about ${Math.max(5, Math.round(s / 5) * 5)} seconds left` : `about ${Math.round(s / 60)} minutes left`);

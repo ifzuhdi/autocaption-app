@@ -1,0 +1,30 @@
+# Build progress
+
+One line per ticket, newest at the bottom. Started 2026-12-19.
+
+## Installed for the build
+
+| What | Why | Size on disk |
+|---|---|---|
+| Rust 1.100.1 (rustup, stable MSVC) | app and caption engine | about 1.5 GB |
+| Python packages in `sidecar/.venv` (faster-whisper, torch CPU, torchaudio, transformers, psutil, pytest) | transcription | 851 MB |
+| MSYS2 with FFmpeg and libass (UCRT64) | one libass library shared by preview and export | about 1.5 GB |
+| `large-v3-turbo` and `wav2vec2-base-960h` models (Hugging Face cache) | fast draft model, English word timing | about 2 GB |
+
+Already present and reused: Node.js 22, Python 3.10, Microsoft C++ build tools and Windows SDK, the Whisper large-v3 model.
+
+## Milestones
+
+The tickets name no milestones, so these follow the build order in the engineering review.
+
+| Milestone | Tickets |
+|---|---|
+| M1 Proofs | 1 to 3 |
+| M2 App and captions | 4 to 7 |
+| M3 Transcribe and export | 8, 9 |
+| M4 Editing and styling | 10 to 18 |
+| M5 Languages and finishing | 19 to 24 |
+| M6 Installer and release | 25, 26 |
+
+## Tickets
+- **#1 Model accuracy** ([PR 28](https://github.com/ifzuhdi/autocaption-app/pull/28)). Test: read `docs/proofs/model-accuracy.md`. Unsure: one 61 s English video only; the reference is your own captioned version, not checked by ear. Review: self-review of the diff, no findings (no code to test).

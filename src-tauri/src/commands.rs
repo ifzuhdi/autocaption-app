@@ -164,6 +164,9 @@ pub async fn transcribe(app: tauri::AppHandle, request: Request, mode: Mode) -> 
         if let Some(template) = templates(&app)?.default_for(media.vertical) {
             document.apply(&Edit::Template { template: Template { mode, ..template.clone() } })?;
         }
+        if let Some(previous) = &session.project.history {
+            document.style = previous.present.style.clone();
+        }
         session.project.history = Some(History::new(document));
         Ok(())
     })

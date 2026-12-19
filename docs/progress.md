@@ -34,3 +34,7 @@ The tickets name no milestones, so these follow the build order in the engineeri
 - **#5** ([PR 32](https://github.com/ifzuhdi/autocaption-app/pull/32)). Captions on a timeline. Test: open a video; a sample sentence appears on the track, follows the playhead, zooms with +/- or Ctrl+wheel. Unsure: line widths (20 characters vertical, 42 horizontal) and the 0.5 s breath that breaks three-word captions are my choices.
 - **#6** ([PR 33](https://github.com/ifzuhdi/autocaption-app/pull/33)). Save, reopen and recover. Test: open a video, close the app, reopen it from Recent videos; a `.autocaption.json` file sits beside the video. Unsure: nothing.
 - **#7** ([PR 34](https://github.com/ifzuhdi/autocaption-app/pull/34)). Captions on the preview. Test: open a video and play; the sample caption sits over the lower part. Unsure: smoothness checked on a 1080x1920 export (0 dropped frames over 3 s), not on a long or 4K one.
+
+**QA after M2 (tickets 4 to 7), 2026-12-19:** short form of /qa, driving the real app. Damaged, missing and HEVC files each show a plain message; a horizontal video with an accented name opens; recent videos reopen. No defects found. Not tried by hand: mouse drag-and-drop from Explorer and the file picker dialog.
+
+- **#8** ([PR 35](https://github.com/ifzuhdi/autocaption-app/pull/35)). Transcribe offline. Test: open a new video, choose a mode, Transcribe; try Cancel mid-way. Unsure: not tried with the network physically off (the transcriber is set to never go online); Cancel is covered by tests on the process runner, not clicked in the app.

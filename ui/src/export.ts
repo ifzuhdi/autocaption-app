@@ -8,11 +8,16 @@ import type { Opened } from "./types";
 interface Info { output: string; exists: boolean; warnings: string[] }
 interface Callbacks { onBack: () => void; onError: (e: unknown) => void }
 
-const PRESETS: [string, string, string][] = [["best", "Best quality", "Source resolution, visually lossless H.264"]];
+const PRESETS: [string, string, string][] = [
+  ["best", "Best quality", "Source resolution, visually lossless H.264"],
+  ["youtube", "YouTube", "Source resolution at YouTube's recommended bitrate"],
+  ["instagram", "Instagram", "1080 wide, sized for reels"],
+];
 
 /** The export page: preset, where to save, progress and the finished file. */
 export function showExport(video: Opened, done: Callbacks): HTMLElement {
-  let preset = "best";
+  let preset = localStorage.getItem("preset") ?? "best";
+  if (!PRESETS.some(([value]) => value === preset)) preset = "best";
   let output = "";
   const centre = h("div", { class: "center" });
   const screen = h("div", { class: "screen" },
@@ -23,7 +28,7 @@ export function showExport(video: Opened, done: Callbacks): HTMLElement {
 
   async function start() {
     try {
-      const info = await invoke<Info>("export_info", { output });
+      const info = await invoke<Info>("export_info", { output, preset });
       if (info.exists && !(await ask(`Replace ${output}?`, { title: "A file with that name exists", kind: "warning" }))) return;
       const job = progressCard("Exporting");
       centre.replaceChildren(job.element);
@@ -51,17 +56,21 @@ export function showExport(video: Opened, done: Callbacks): HTMLElement {
     h("h2", {}, "Export with captions"),
     ...PRESETS.map(([value, name, hint]) => h("label", { class: "row" },
       h("span", {}, h("b", { style: "font-weight:500;color:var(--text)" }, name), h("br"), hint),
-      h("input", { type: "radio", name: "preset", checked: value === preset, onchange: () => { preset = value; } }))),
+      h("input", { type: "radio", name: "preset", checked: value === preset, onchange: () => { preset = value; localStorage.setItem("preset", value); explain(); } }))),
     h("p", { class: "muted" }, "Saved as a new file. The original is never changed."),
     target,
     h("div", { class: "buttons" }, h("button", { onclick: choose }, "Change name or folder"), h("span", { class: "spacer" }), h("button", { class: "primary", onclick: start }, "Export")),
     notes);
   centre.append(form);
 
-  void invoke<Info>("export_info", { output: null }).then((info) => {
-    output = info.output;
-    target.textContent = output;
-    notes.replaceChildren(...info.warnings.map((w) => h("p", { style: "color:var(--unsure)" }, w)));
-  }, done.onError);
+  /** Shows where the file goes and anything to know about this preset. */
+  function explain() {
+    void invoke<Info>("export_info", { output: output || null, preset }).then((info) => {
+      output = info.output;
+      target.textContent = output;
+      notes.replaceChildren(...info.warnings.map((w) => h("p", { style: "color:var(--unsure)" }, w)));
+    }, done.onError);
+  }
+  explain();
   return screen;
 }

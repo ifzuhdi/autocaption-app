@@ -10,6 +10,7 @@ import { showSetup } from "./setup";
 import { showExport } from "./export";
 import { createPlayer, type Player } from "./player";
 import { createEditor, type Editor } from "./editor";
+import { progressCard } from "./job";
 import type { Opened, Recent, View } from "./types";
 
 interface AppError { message: string; action: string }
@@ -32,10 +33,28 @@ function banner(error: unknown) {
 async function openPath(path: string) {
   try {
     const video = await invoke<Opened>("open_video", { path });
+    if (video.needs_preview && !video.preview && !(await preparePreview(video))) return showStart();
     if (video.view) showEditor(video, video.view);
     else showTranscribe(video);
   } catch (e) {
     banner(e);
+  }
+}
+
+/** Makes the lighter copy with progress and cancel; false when there is none to play. */
+async function preparePreview(video: Opened): Promise<boolean> {
+  player?.destroy();
+  player = null;
+  const job = progressCard("Preparing a lighter preview");
+  root.replaceChildren(h("div", { class: "screen" }, h("div", { class: "center" }, job.element)));
+  try {
+    video.preview = await invoke<string>("make_preview");
+    return true;
+  } catch (e) {
+    banner(e);
+    return false;
+  } finally {
+    job.done();
   }
 }
 
@@ -82,7 +101,7 @@ function openExport(video: Opened) {
 function showEditor(video: Opened, first: View) {
   player?.destroy();
   drop = null;
-  player = createPlayer(convertFileSrc(video.path), rate(video.media.fps));
+  player = createPlayer(convertFileSrc(video.preview ?? video.path), rate(video.media.fps));
   editor = createEditor(video, first, player, { onBack: showStart, onTranscribe: () => showTranscribe(video), onExport: () => openExport(video), onError: banner });
   root.replaceChildren(editor.element);
 }

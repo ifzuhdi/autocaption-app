@@ -219,6 +219,8 @@ pub enum Edit {
     Add { at: f64, text: String },
     /// Change the look: of the whole video when `ids` is empty, else of those captions only.
     Style { ids: Vec<u32>, patch: Patch },
+    /// Back to the video's look.
+    ResetStyle { ids: Vec<u32> },
     /// The longest line, in characters.
     LineChars { chars: usize },
     /// How long a pause may be before the caption clears.
@@ -246,6 +248,11 @@ impl Document {
             }),
             Edit::Add { at, text } => self.add(*at, text),
             Edit::Style { ids, patch } => self.restyle(ids, patch),
+            Edit::ResetStyle { ids } => ids.iter().try_for_each(|id| {
+                let at = self.index(*id)?;
+                self.captions[at].style = None;
+                Ok(())
+            }),
             Edit::Pause { seconds } => {
                 self.settings.pause_threshold = seconds.clamp(0.0, 30.0);
                 Ok(())

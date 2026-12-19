@@ -11,3 +11,5 @@ export interface Style {
   uppercase: boolean; x: number; y: number; animation: "none" | "fade" | "pop" | "slide_up";
   highlight_on: boolean; highlight_color: string; highlight_scale: number;
 }
+export interface Template { name: string; style: Style; mode: Mode; pause_threshold: number; line_chars: number }
+export interface Library { all: Template[]; vertical: string | null; horizontal: string | null }

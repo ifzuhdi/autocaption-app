@@ -1,6 +1,9 @@
 use autocaption_core::engine::{Document, History, Mode, Settings, Shown, Word};
 use autocaption_core::error::{AppError, ErrorKind, Result};
 use autocaption_core::media::{probe, MediaInfo};
+use autocaption_core::render::Renderer;
+use autocaption_core::style::Style;
+use autocaption_core::ass;
 use autocaption_core::project::{self, Project, Recent, RecentVideo};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -16,6 +19,16 @@ pub struct Session {
     pub video: PathBuf,
     pub media: MediaInfo,
     pub project: Project,
+    /// The libass renderer for the preview, and whether the captions changed since it loaded.
+    pub renderer: Option<Renderer>,
+    pub stale: bool,
+}
+
+impl Session {
+    fn document(&self) -> Option<String> {
+        let doc = &self.project.history.as_ref()?.present;
+        Some(ass::build(&doc.timeline(), &Style::default(), self.media.width, self.media.height, doc.settings.mode))
+    }
 }
 
 impl AppState {
@@ -77,7 +90,7 @@ pub async fn open_video(app: tauri::AppHandle, path: PathBuf) -> Result<OpenedVi
     // Losing the list is not worth refusing to open the video.
     let _ = recent(&app)?.add(&path);
     let shown = project.history.as_ref().map(view);
-    *app.state::<AppState>().lock() = Some(Session { video: path.clone(), media: media.clone(), project });
+    *app.state::<AppState>().lock() = Some(Session { video: path.clone(), media: media.clone(), project, renderer: None, stale: true });
     Ok(OpenedVideo { path, name, media, view: shown })
 }
 
@@ -86,6 +99,7 @@ fn change(state: &State<AppState>, edit: impl FnOnce(&mut Session) -> Result<()>
     let mut guard = state.lock();
     let session = guard.as_mut().ok_or_else(no_video)?;
     edit(session)?;
+    session.stale = true;
     project::save(&session.video, &session.project)?;
     session.project.history.as_ref().map(view).ok_or_else(no_video)
 }
@@ -103,4 +117,33 @@ pub fn load_sample(state: State<AppState>) -> Result<View> {
         session.project.history = Some(History::new(Document::new(words, default_settings(&session.media, Mode::Three))));
         Ok(())
     })
+}
+
+/// The caption area for one moment: x, y, width, height as little-endian u32, then RGBA.
+/// An empty answer means nothing changed; a zero width means no caption.
+#[tauri::command]
+pub fn render_frame(state: State<AppState>, time: f64, force: bool) -> Result<tauri::ipc::Response> {
+    let mut guard = state.lock();
+    let session = guard.as_mut().ok_or_else(no_video)?;
+    if session.renderer.is_none() {
+        session.renderer = Some(Renderer::new(session.media.width, session.media.height)?);
+        session.stale = true;
+    }
+    let document = session.stale.then(|| session.document()).flatten();
+    let Some(renderer) = session.renderer.as_mut() else { return Ok(tauri::ipc::Response::new(Vec::new())) };
+    if let Some(document) = document {
+        renderer.load(&document)?;
+        session.stale = false;
+    }
+    let drawn = renderer.render(time);
+    let mut bytes = Vec::new();
+    if drawn.changed || force {
+        let (header, pixels) = match drawn.frame {
+            Some(f) => ([f.x, f.y, f.w, f.h], f.rgba),
+            None => ([0; 4], Vec::new()),
+        };
+        bytes.extend(header.iter().flat_map(|n| n.to_le_bytes()));
+        bytes.extend(pixels);
+    }
+    Ok(tauri::ipc::Response::new(bytes))
 }

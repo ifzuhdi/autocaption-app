@@ -6,6 +6,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
+import { createOverlay } from "./overlay";
 import { createPlayer, type Player } from "./player";
 import { createTimeline } from "./timeline";
 import type { Opened, Recent, View } from "./types";
@@ -75,6 +76,8 @@ async function showEditor(video: Opened) {
   });
   timeline.setCaptions(view.captions, selected);
   p.onTime(timeline.setTime);
+  const overlay = createOverlay(p, video.media.width, video.media.height);
+  overlay.refresh();
   root.replaceChildren(h("div", { class: "screen" },
     h("div", { class: "topbar" },
       h("button", { class: "ghost", onclick: showStart }, "Back"),

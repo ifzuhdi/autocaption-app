@@ -10,3 +10,4 @@ pub mod transcribe;
 pub mod export;
 pub mod fonts;
 pub mod templates;
+pub mod names;

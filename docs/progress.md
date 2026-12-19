@@ -42,3 +42,4 @@ The tickets name no milestones, so these follow the build order in the engineeri
 **QA after M3 (tickets 8, 9), 2026-12-19:** in the real app, a 21.6 s export was transcribed with the accurate model and exported. Stages and progress showed; the exported frame matched the preview; 25 fps, AAC audio and length kept. Not checked: cancel clicked in the app, the save dialog, a long video.
 
 - **#9** ([PR 36](https://github.com/ifzuhdi/autocaption-app/pull/36)). Export. Test: open a transcribed video, Export, then Show in folder. Unsure: whether Quick Sync or software encoding ran on a given export is not shown; cancel is tested in code, not clicked.
+- **#10** ([PR 37](https://github.com/ifzuhdi/autocaption-app/pull/37)). Fix text. Test: select a caption, change its text, Enter; Ctrl+Z and Ctrl+Y. Unsure: nothing.

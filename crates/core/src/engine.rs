@@ -1,6 +1,6 @@
 //! The caption engine: a word-timed transcript and settings go in, the caption track comes
 //! out. Pure and deterministic: no files, video or clock.
-use crate::error::Result;
+use crate::error::{AppError, ErrorKind, Result};
 use crate::style::Patch;
 use serde::{Deserialize, Serialize};
 
@@ -192,6 +192,93 @@ impl Document {
     }
 }
 
+/// One change the owner makes to the track.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum Edit {
+    SetText { id: u32, text: String },
+}
+
+fn missing() -> AppError {
+    AppError::new(ErrorKind::Internal, "That caption no longer exists.", "Select another caption.")
+}
+
+impl Document {
+    pub fn apply(&mut self, edit: &Edit) -> Result<()> {
+        match edit {
+            Edit::SetText { id, text } => self.set_text(*id, text),
+        }
+    }
+
+    fn index(&self, id: u32) -> Result<usize> {
+        self.captions.iter().position(|c| c.id == id).ok_or_else(missing)
+    }
+
+    fn word_mut(&mut self, id: u32) -> &mut Word {
+        self.words.iter_mut().find(|w| w.id == id).expect("caption refers to a known word")
+    }
+
+    fn delete_caption(&mut self, at: usize) {
+        for id in self.captions.remove(at).words {
+            self.word_mut(id).deleted = true;
+        }
+    }
+
+    /// Replaces a caption's text. With the same number of words each keeps its own time;
+    /// otherwise the new words share the old ones' time, by length.
+    fn set_text(&mut self, id: u32, text: &str) -> Result<()> {
+        let at = self.index(id)?;
+        let new: Vec<&str> = text.split_whitespace().collect();
+        let old = self.captions[at].words.clone();
+        if new.is_empty() {
+            self.delete_caption(at);
+            return Ok(());
+        }
+        if new.len() == old.len() {
+            for (word, text) in old.iter().zip(new) {
+                let w = self.word_mut(*word);
+                if w.text != text {
+                    w.text = text.into();
+                    w.confidence = 1.0;
+                }
+            }
+            return Ok(());
+        }
+        // Words that didn't change at either end stay exactly as they were.
+        let same_start = old.iter().zip(&new).take_while(|(id, t)| self.word(**id).text == **t).count();
+        let same_end = old.iter().rev().zip(new.iter().rev()).take(old.len().min(new.len()) - same_start.min(old.len().min(new.len()))).take_while(|(id, t)| self.word(**id).text == **t).count();
+        let (mut from, mut to, mut new_from, mut new_to) = (same_start, old.len() - same_end, same_start, new.len() - same_end);
+        // Pure insertion or removal borrows a neighbour so there is time to share.
+        if from == to || new_from == new_to {
+            if from > 0 {
+                from -= 1;
+                new_from -= 1;
+            } else {
+                to += 1;
+                new_to += 1;
+            }
+        }
+        let first = self.word(old[from]).clone();
+        let last = self.word(old[to - 1]).clone();
+        let total: usize = new[new_from..new_to].iter().map(|t| t.chars().count()).sum();
+        let mut start = first.start;
+        let mut added = Vec::new();
+        for text in &new[new_from..new_to] {
+            let end = start + (last.end - first.start) * text.chars().count() as f64 / total as f64;
+            let word = Word { id: self.id(), text: (*text).into(), start, end, confidence: 1.0, language: first.language.clone(), deleted: false };
+            added.push(word.id);
+            self.words.push(word);
+            start = end;
+        }
+        for id in &old[from..to] {
+            self.word_mut(*id).deleted = true;
+        }
+        self.words.sort_by(|a, b| a.start.total_cmp(&b.start));
+        self.captions[at].words.splice(from..to, added);
+        Ok(())
+    }
+}
+
 /// The track with its undo and redo steps.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct History {
@@ -220,6 +307,10 @@ impl History {
             self.redo.clear();
         }
         Ok(())
+    }
+
+    pub fn apply(&mut self, edit: Edit) -> Result<()> {
+        self.change(|document| document.apply(&edit))
     }
 
     pub fn undo(&mut self) -> bool {

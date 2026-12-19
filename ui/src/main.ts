@@ -7,6 +7,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
 import { createOverlay } from "./overlay";
+import { showSetup } from "./setup";
 import { createPlayer, type Player } from "./player";
 import { createTimeline } from "./timeline";
 import type { Opened, Recent, View } from "./types";
@@ -29,7 +30,9 @@ function banner(error: unknown) {
 
 async function openPath(path: string) {
   try {
-    showEditor(await invoke<Opened>("open_video", { path }));
+    const video = await invoke<Opened>("open_video", { path });
+    if (video.view) showEditor(video, video.view);
+    else showTranscribe(video);
   } catch (e) {
     banner(e);
   }
@@ -59,11 +62,18 @@ function showStart() {
   }, banner);
 }
 
-async function showEditor(video: Opened) {
+function showTranscribe(video: Opened) {
+  player?.destroy();
+  player = null;
+  drop = null;
+  root.replaceChildren(showSetup(video, { onDone: (view) => showEditor(video, view), onBack: showStart, onError: banner }));
+}
+
+function showEditor(video: Opened, first: View) {
   player?.destroy();
   drop = null;
   const p = (player = createPlayer(convertFileSrc(video.path), rate(video.media.fps)));
-  let view = video.view ?? (await invoke<View>("load_sample"));
+  let view = first;
   const selected = new Set<number>();
   const timeline = createTimeline({
     duration: video.media.duration,
@@ -83,7 +93,9 @@ async function showEditor(video: Opened) {
       h("button", { class: "ghost", onclick: showStart }, "Back"),
       h("h1", {}, video.name),
       h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
-      h("span", { class: "muted" }, video.media.vertical ? "Vertical" : "Horizontal")),
+      h("span", { class: "muted" }, video.media.vertical ? "Vertical" : "Horizontal"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "ghost", onclick: () => showTranscribe(video) }, "Transcribe again")),
     h("div", { class: "editor" }, h("div", { class: "stage" }, p.frame, p.transport), timeline.element, h("aside", { class: "inspector" }))));
 }
 

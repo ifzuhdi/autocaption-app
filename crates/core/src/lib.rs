@@ -6,3 +6,4 @@ pub mod project;
 pub mod ass;
 pub mod render;
 pub mod style;
+pub mod transcribe;

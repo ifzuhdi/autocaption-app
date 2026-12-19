@@ -1,4 +1,5 @@
-use autocaption_core::engine::{Document, History, Mode, Settings, Shown, Word};
+use autocaption_core::engine::{Document, History, Mode, Settings, Shown};
+use autocaption_core::transcribe::{self, Request};
 use autocaption_core::error::{AppError, ErrorKind, Result};
 use autocaption_core::media::{probe, MediaInfo};
 use autocaption_core::render::Renderer;
@@ -7,12 +8,15 @@ use autocaption_core::ass;
 use autocaption_core::project::{self, Project, Recent, RecentVideo};
 use serde::Serialize;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard};
-use tauri::{Manager, State};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use tauri::{Emitter, Manager, State};
 
 #[derive(Default)]
 pub struct AppState {
     session: Mutex<Option<Session>>,
+    /// The cancel switch of the running transcription or export.
+    job: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 pub struct Session {
@@ -32,6 +36,19 @@ impl Session {
 }
 
 impl AppState {
+    /// Only one long job runs at a time, so only one heavy model is ever loaded.
+    fn start_job(&self) -> Result<Arc<AtomicBool>> {
+        let mut job = self.job.lock().unwrap_or_else(|p| p.into_inner());
+        if job.is_some() {
+            return Err(AppError::new(ErrorKind::Internal, "Something is still running.", "Wait for it to finish or cancel it."));
+        }
+        Ok(job.insert(Arc::new(AtomicBool::new(false))).clone())
+    }
+
+    fn end_job(&self) {
+        *self.job.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    }
+
     fn lock(&self) -> MutexGuard<'_, Option<Session>> {
         self.session.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
@@ -108,15 +125,42 @@ pub fn default_settings(media: &MediaInfo, mode: Mode) -> Settings {
     Settings { mode, pause_threshold: 3.0, line_chars: if media.vertical { 20 } else { 42 }, duration: media.duration }
 }
 
-/// A stand-in transcript until transcription is wired up.
+/// Listens to the video and builds captions. Runs away from the interface, which hears
+/// `job` events while it works.
 #[tauri::command]
-pub fn load_sample(state: State<AppState>) -> Result<View> {
+pub async fn transcribe(app: tauri::AppHandle, request: Request, mode: Mode) -> Result<View> {
+    let state = app.state::<AppState>();
+    let (video, media) = {
+        let guard = state.lock();
+        let session = guard.as_ref().ok_or_else(no_video)?;
+        (session.video.clone(), session.media.clone())
+    };
+    let cancel = state.start_job()?;
+    let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart Autocaption."))?.join("work");
+    let handle = app.clone();
+    let from = video.clone();
+    let words = tauri::async_runtime::spawn_blocking(move || {
+        transcribe::video(&from, &request, &work, &cancel, &mut |p| {
+            let _ = handle.emit("job", p);
+        })
+    })
+    .await;
+    state.end_job();
+    let words = words.map_err(|_| AppError::new(ErrorKind::Internal, "Transcription stopped unexpectedly.", "Try again."))??;
     change(&state, |session| {
-        let script = "Here's how to make a really nice AeroPress, plus some tips to improve your quality. The dose is 18 grams of coffee.";
-        let words = script.split(' ').enumerate().map(|(i, w)| Word::new(w, i as f64 * 0.4, i as f64 * 0.4 + 0.35)).collect();
-        session.project.history = Some(History::new(Document::new(words, default_settings(&session.media, Mode::Three))));
+        if session.video != video {
+            return Err(transcribe::cancelled());
+        }
+        session.project.history = Some(History::new(Document::new(words, default_settings(&media, mode))));
         Ok(())
     })
+}
+
+#[tauri::command]
+pub fn cancel_job(state: State<AppState>) {
+    if let Some(cancel) = state.job.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
+        cancel.store(true, Ordering::Relaxed);
+    }
 }
 
 /// The caption area for one moment: x, y, width, height as little-endian u32, then RGBA.

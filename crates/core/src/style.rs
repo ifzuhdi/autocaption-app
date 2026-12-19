@@ -68,6 +68,17 @@ impl Default for Style {
 }
 
 impl Style {
+    /// Whether every value in the patch is of the right kind.
+    pub fn accepts(patch: &Patch) -> bool {
+        let mut all = serde_json::to_value(Style::default()).expect("a style is plain data");
+        let fields = all.as_object_mut().expect("a style is an object");
+        if patch.keys().any(|k| !fields.contains_key(k)) {
+            return false;
+        }
+        fields.extend(patch.clone());
+        serde_json::from_value::<Style>(all).is_ok()
+    }
+
     /// This style with a caption's own changes on top. Unusable values are ignored.
     pub fn with(&self, patch: &Patch) -> Style {
         let mut all = serde_json::to_value(self).expect("a style is plain data");

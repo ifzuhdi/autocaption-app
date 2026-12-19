@@ -1,7 +1,7 @@
 //! The caption engine: a word-timed transcript and settings go in, the caption track comes
 //! out. Pure and deterministic: no files, video or clock.
 use crate::error::{AppError, ErrorKind, Result};
-use crate::style::Patch;
+use crate::style::{Patch, Style};
 use serde::{Deserialize, Serialize};
 
 /// The smallest blank the pause rule may leave between two captions, in seconds.
@@ -101,6 +101,9 @@ pub struct Document {
     pub words: Vec<Word>,
     pub captions: Vec<Caption>,
     pub settings: Settings,
+    /// The look of every caption that has no changes of its own.
+    #[serde(default)]
+    pub style: Style,
     next_id: u32,
 }
 
@@ -112,7 +115,7 @@ impl Document {
             next_id += 1;
             w.id = next_id;
         }
-        let mut doc = Document { words, captions: Vec::new(), settings, next_id };
+        let mut doc = Document { words, captions: Vec::new(), settings, style: Style::default(), next_id };
         let all: Vec<u32> = doc.words.iter().map(|w| w.id).collect();
         doc.captions = doc.group(&all);
         doc
@@ -213,6 +216,8 @@ pub enum Edit {
     Delete { ids: Vec<u32> },
     /// Caption something the model missed.
     Add { at: f64, text: String },
+    /// Change the look: of the whole video when `ids` is empty, else of those captions only.
+    Style { ids: Vec<u32>, patch: Patch },
 }
 
 fn missing() -> AppError {
@@ -233,6 +238,7 @@ impl Document {
                 Ok(())
             }),
             Edit::Add { at, text } => self.add(*at, text),
+            Edit::Style { ids, patch } => self.restyle(ids, patch),
         }
     }
 
@@ -289,6 +295,21 @@ impl Document {
         caption.shift += start - shown.start;
         caption.manual_start = Some(start);
         caption.manual_end = Some(start + length);
+        Ok(())
+    }
+
+    fn restyle(&mut self, ids: &[u32], patch: &Patch) -> Result<()> {
+        if !Style::accepts(patch) {
+            return Err(AppError::new(ErrorKind::Internal, "That style value can't be used.", "Choose another value."));
+        }
+        if ids.is_empty() {
+            self.style = self.style.with(patch);
+            return Ok(());
+        }
+        for id in ids {
+            let at = self.index(*id)?;
+            self.captions[at].style.get_or_insert_with(Patch::new).extend(patch.clone());
+        }
         Ok(())
     }
 

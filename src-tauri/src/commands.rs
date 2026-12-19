@@ -1,16 +1,62 @@
+use autocaption_core::engine::{Document, History, Mode, Settings, Shown, Word};
 use autocaption_core::error::{AppError, ErrorKind, Result};
-use autocaption_core::engine::{Document, Mode, Settings, Shown, Word};
 use autocaption_core::media::{probe, MediaInfo};
+use autocaption_core::project::{self, Project, Recent, RecentVideo};
 use serde::Serialize;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 use tauri::{Manager, State};
+
+#[derive(Default)]
+pub struct AppState {
+    session: Mutex<Option<Session>>,
+}
+
+pub struct Session {
+    pub video: PathBuf,
+    pub media: MediaInfo,
+    pub project: Project,
+}
+
+impl AppState {
+    fn lock(&self) -> MutexGuard<'_, Option<Session>> {
+        self.session.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+}
+
+fn no_video() -> AppError {
+    AppError::new(ErrorKind::Internal, "No video is open.", "Open a video first.")
+}
+
+#[derive(Serialize)]
+pub struct View {
+    captions: Vec<Shown>,
+    mode: Mode,
+    can_undo: bool,
+    can_redo: bool,
+}
+
+fn view(history: &History) -> View {
+    View { captions: history.present.timeline(), mode: history.present.settings.mode, can_undo: history.can_undo(), can_redo: history.can_redo() }
+}
 
 #[derive(Serialize)]
 pub struct OpenedVideo {
     path: PathBuf,
     name: String,
     media: MediaInfo,
+    /// The captions saved earlier, when there are any.
+    view: Option<View>,
+}
+
+fn recent(app: &tauri::AppHandle) -> Result<Recent> {
+    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart Autocaption."))?;
+    Ok(Recent::at(&dir.join("recent.json")))
+}
+
+#[tauri::command]
+pub fn recent_videos(app: tauri::AppHandle) -> Result<Vec<RecentVideo>> {
+    Ok(recent(&app)?.entries())
 }
 
 #[tauri::command]
@@ -23,49 +69,38 @@ pub async fn open_video(app: tauri::AppHandle, path: PathBuf) -> Result<OpenedVi
             "Export it from DaVinci as H.264 MP4 and open that file.",
         ));
     }
+    let project = project::load(&path)?.unwrap_or_default();
     app.asset_protocol_scope()
         .allow_file(&path)
         .map_err(|_| AppError::new(ErrorKind::Internal, "The video couldn't be opened for playback.", "Restart Autocaption and try again."))?;
-    *app.state::<AppState>().session.lock().expect("session lock") = Some(Session { media: media.clone(), doc: None });
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    Ok(OpenedVideo { path, name, media })
+    // Losing the list is not worth refusing to open the video.
+    let _ = recent(&app)?.add(&path);
+    let shown = project.history.as_ref().map(view);
+    *app.state::<AppState>().lock() = Some(Session { video: path.clone(), media: media.clone(), project });
+    Ok(OpenedVideo { path, name, media, view: shown })
 }
 
-#[derive(Default)]
-pub struct AppState {
-    session: Mutex<Option<Session>>,
+/// Runs one change on the open project, saves it and returns the new track.
+fn change(state: &State<AppState>, edit: impl FnOnce(&mut Session) -> Result<()>) -> Result<View> {
+    let mut guard = state.lock();
+    let session = guard.as_mut().ok_or_else(no_video)?;
+    edit(session)?;
+    project::save(&session.video, &session.project)?;
+    session.project.history.as_ref().map(view).ok_or_else(no_video)
 }
 
-struct Session {
-    media: MediaInfo,
-    doc: Option<Document>,
-}
-
-#[derive(Serialize)]
-pub struct View {
-    captions: Vec<Shown>,
-    mode: Mode,
-}
-
-fn view(doc: &Document) -> View {
-    View { captions: doc.timeline(), mode: doc.settings.mode }
-}
-
-fn no_video() -> AppError {
-    AppError::new(ErrorKind::Internal, "No video is open.", "Open a video first.")
-}
-
-fn default_settings(media: &MediaInfo, mode: Mode) -> Settings {
+pub fn default_settings(media: &MediaInfo, mode: Mode) -> Settings {
     Settings { mode, pause_threshold: 3.0, line_chars: if media.vertical { 20 } else { 42 }, duration: media.duration }
 }
 
 /// A stand-in transcript until transcription is wired up.
 #[tauri::command]
 pub fn load_sample(state: State<AppState>) -> Result<View> {
-    let mut guard = state.session.lock().expect("session lock");
-    let session = guard.as_mut().ok_or_else(no_video)?;
-    let script = "Here's how to make a really nice AeroPress, plus some tips to improve your quality. The dose is 18 grams of coffee.";
-    let words = script.split(' ').enumerate().map(|(i, w)| Word::new(w, i as f64 * 0.4, i as f64 * 0.4 + 0.35)).collect();
-    let doc = session.doc.insert(Document::new(words, default_settings(&session.media, Mode::Three)));
-    Ok(view(doc))
+    change(&state, |session| {
+        let script = "Here's how to make a really nice AeroPress, plus some tips to improve your quality. The dose is 18 grams of coffee.";
+        let words = script.split(' ').enumerate().map(|(i, w)| Word::new(w, i as f64 * 0.4, i as f64 * 0.4 + 0.35)).collect();
+        session.project.history = Some(History::new(Document::new(words, default_settings(&session.media, Mode::Three))));
+        Ok(())
+    })
 }

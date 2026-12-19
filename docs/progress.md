@@ -27,3 +27,4 @@ The tickets name no milestones, so these follow the build order in the engineeri
 | M6 Installer and release | 25, 26 |
 
 ## Tickets
+- **#1 Model accuracy** ([PR 28](https://github.com/ifzuhdi/autocaption-app/pull/28)). Test: read `docs/proofs/model-accuracy.md`. Unsure: one 61 s English video only; the reference is your own captioned version, not checked by ear. Review: self-review of the diff, no findings (no code to test).

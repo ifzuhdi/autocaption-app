@@ -1,5 +1,5 @@
 export interface Media { width: number; height: number; vertical: boolean; fps: string; duration: number }
-export interface Opened { path: string; name: string; media: Media; view: View | null }
+export interface Opened { path: string; name: string; media: Media; view: View | null; needs_preview: boolean; preview: string | null }
 export interface Word { id: number; text: string; start: number; end: number; confidence: number; language: string }
 export interface Caption { id: number; start: number; end: number; speech_end: number; words: Word[]; text: string; lines: string[]; manual: boolean; style: Partial<Style> | null }
 export type Mode = "word" | "three" | "sentence";

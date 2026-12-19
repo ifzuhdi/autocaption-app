@@ -93,6 +93,8 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
       style: view.style,
       fonts,
       change: (patch) => void edit({ do: "style", ids: [], patch }),
+      lineChars: view.line_chars,
+      changeLineChars: (chars) => void edit({ do: "line_chars", chars }),
     })));
     inspector.scrollTop = scroll;
   }
@@ -109,6 +111,33 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     h("div", { class: "editor" }, h("div", { class: "stage" }, player.frame, player.transport), timeline.element, inspector));
   render();
   overlay.refresh();
+
+  // Dragging on the picture moves the captions; the position is kept as a part of the frame.
+  player.video.style.cursor = "move";
+  let dragged = false;
+  player.video.addEventListener("pointerdown", (down) => {
+    const box = player.video.getBoundingClientRect();
+    const from = { x: view.style.x, y: view.style.y };
+    let moved: { x: number; y: number } | null = null;
+    const move = (e: PointerEvent) => {
+      if (!moved && Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 5) return;
+      const x = from.x + (e.clientX - down.clientX) / box.width;
+      moved = { x: Math.abs(x - 0.5) < 0.02 ? 0.5 : x, y: from.y + (e.clientY - down.clientY) / box.height };
+      player.overlay.style.translate = `${(moved.x - from.x) * box.width}px ${(moved.y - from.y) * box.height}px`;
+    };
+    const up = async () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!moved) return;
+      dragged = true;
+      await edit({ do: "style", ids: [], patch: moved });
+      player.overlay.style.translate = "";
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  });
+  // A drag must not also count as the click that plays or pauses.
+  player.frame.addEventListener("click", (e) => { if (dragged) { dragged = false; e.stopPropagation(); } }, true);
 
   /** Editor shortcuts; true when the key was used. */
   function onKey(e: KeyboardEvent): boolean {

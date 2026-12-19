@@ -1,6 +1,7 @@
 //! The caption engine: a word-timed transcript and settings go in, the caption track comes
 //! out. Pure and deterministic: no files, video or clock.
 use crate::error::Result;
+use crate::style::Patch;
 use serde::{Deserialize, Serialize};
 
 /// The smallest blank the pause rule may leave between two captions, in seconds.
@@ -58,6 +59,9 @@ pub struct Caption {
     pub manual_end: Option<f64>,
     /// How far the words moved with a hand-moved caption.
     pub shift: f64,
+    /// This caption's own changes to the look.
+    #[serde(default)]
+    pub style: Option<Patch>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -84,6 +88,7 @@ pub struct Shown {
     /// Which words each line holds, as indexes into `words`.
     pub line_words: Vec<Vec<usize>>,
     pub manual: bool,
+    pub style: Option<Patch>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -128,7 +133,7 @@ impl Document {
         };
         groups
             .into_iter()
-            .map(|words| Caption { id: self.id(), words, manual_start: None, manual_end: None, shift: 0.0 })
+            .map(|words| Caption { id: self.id(), words, manual_start: None, manual_end: None, shift: 0.0, style: None })
             .collect()
     }
 
@@ -179,6 +184,7 @@ impl Document {
                     lines,
                     line_words,
                     words,
+                    style: c.style.clone(),
                     manual: c.manual_start.is_some() || c.manual_end.is_some(),
                 }
             })

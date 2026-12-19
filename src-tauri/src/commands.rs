@@ -218,11 +218,11 @@ pub struct ExportInfo {
 }
 
 #[tauri::command]
-pub fn export_info(state: State<AppState>, output: Option<PathBuf>) -> Result<ExportInfo> {
+pub fn export_info(state: State<AppState>, output: Option<PathBuf>, preset: Preset) -> Result<ExportInfo> {
     let guard = state.lock();
     let session = guard.as_ref().ok_or_else(no_video)?;
     let output = output.unwrap_or_else(|| export::default_output(&session.video, "mp4"));
-    Ok(ExportInfo { exists: output.exists(), warnings: export::warnings(&session.media), output })
+    Ok(ExportInfo { exists: output.exists(), warnings: export::warnings_for(&session.media, preset), output })
 }
 
 #[tauri::command]

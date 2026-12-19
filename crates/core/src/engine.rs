@@ -219,6 +219,8 @@ pub enum Edit {
     Add { at: f64, text: String },
     /// Change the look: of the whole video when `ids` is empty, else of those captions only.
     Style { ids: Vec<u32>, patch: Patch },
+    /// Regroup the words into another caption mode.
+    Mode { mode: Mode },
     /// Back to the video's look.
     ResetStyle { ids: Vec<u32> },
     /// The longest line, in characters.
@@ -248,6 +250,10 @@ impl Document {
             }),
             Edit::Add { at, text } => self.add(*at, text),
             Edit::Style { ids, patch } => self.restyle(ids, patch),
+            Edit::Mode { mode } => {
+                self.set_mode(*mode);
+                Ok(())
+            }
             Edit::ResetStyle { ids } => ids.iter().try_for_each(|id| {
                 let at = self.index(*id)?;
                 self.captions[at].style = None;
@@ -350,8 +356,36 @@ impl Document {
         Ok(())
     }
 
+    /// Whether a mode switch would throw away work: hand timing, splits, merges or
+    /// single-caption styling.
+    pub fn has_caption_edits(&self) -> bool {
+        let mut fresh = self.clone();
+        let heard: Vec<u32> = self.heard_words(&self.added_words());
+        let grouped = fresh.group(&heard);
+        let mine: Vec<&Vec<u32>> = self.captions.iter().filter(|c| !c.added && !c.words.is_empty()).map(|c| &c.words).collect();
+        self.captions.iter().any(|c| c.style.is_some() || (!c.added && (c.manual_start.is_some() || c.manual_end.is_some())))
+            || mine != grouped.iter().map(|c| &c.words).collect::<Vec<_>>()
+    }
+
+    fn added_words(&self) -> std::collections::HashSet<u32> {
+        self.captions.iter().filter(|c| c.added).flat_map(|c| c.words.iter().copied()).collect()
+    }
+
+    fn heard_words(&self, added: &std::collections::HashSet<u32>) -> Vec<u32> {
+        self.words.iter().filter(|w| !w.deleted && !added.contains(&w.id)).map(|w| w.id).collect()
+    }
+
+    /// Regroups the heard words. Text fixes and deletions live in the words and survive;
+    /// captions the owner added are kept as they are.
     pub fn set_mode(&mut self, mode: Mode) {
+        if mode == self.settings.mode {
+            return;
+        }
+        let heard = self.heard_words(&self.added_words());
         self.settings.mode = mode;
+        let mut captions = self.group(&heard);
+        captions.extend(self.captions.iter().filter(|c| c.added).cloned().map(|c| Caption { style: None, ..c }));
+        self.captions = captions;
     }
 
     fn split(&mut self, id: u32, time: f64) -> Result<()> {

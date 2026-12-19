@@ -1,11 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
 import { createOverlay } from "./overlay";
 import { stylePanel } from "./style-panel";
 import { templatePanel } from "./template-panel";
 import type { Player } from "./player";
 import { createTimeline } from "./timeline";
-import type { Caption, Opened, View } from "./types";
+import type { Caption, Mode, Opened, Template, View } from "./types";
 
 interface Callbacks { onBack: () => void; onTranscribe: () => void; onExport: () => void; onError: (e: unknown) => void }
 
@@ -43,9 +44,24 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
 
   const templates = templatePanel({
     vertical: video.media.vertical,
-    apply: (template) => void edit({ do: "template", template }),
+    apply: (template: Template) => void (async () => {
+      if (template.mode !== view.mode && !(await confirmReset())) return;
+      await edit({ do: "template", template });
+    })(),
     onError: go.onError,
   });
+
+  const modeSelect = h("select", { "aria-label": "Caption mode", onchange: async () => {
+    const mode = modeSelect.value as Mode;
+    if (await confirmReset()) await edit({ do: "mode", mode });
+    else modeSelect.value = view.mode;
+  } }, h("option", { value: "word" }, "One word"), h("option", { value: "three" }, "Up to three words"), h("option", { value: "sentence" }, "Sentences"));
+
+  /** Says what a mode switch resets, when there is anything to lose. */
+  async function confirmReset(): Promise<boolean> {
+    if (!view.has_caption_edits) return true;
+    return ask("Text fixes, deleted and added captions are kept. Hand-set timing, splits, merges and single-caption styling will be reset. Undo brings them back.", { title: "Switch caption mode", kind: "warning" });
+  }
 
   const chosen = (): Caption[] => view.captions.filter((c) => selected.has(c.id));
 
@@ -93,6 +109,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     selected.forEach((id) => { if (!ids.has(id)) selected.delete(id); });
     undo.disabled = !view.can_undo;
     redo.disabled = !view.can_redo;
+    modeSelect.value = view.mode;
     timeline.setCaptions(view.captions, selected);
     tabs.replaceChildren(...(["caption", "style"] as const).map((name) =>
       h("button", { class: tab === name ? "on" : "ghost", onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style")));
@@ -124,7 +141,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
       h("h1", {}, video.name),
       h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
       h("span", { class: "spacer" }),
-      undo, redo,
+      modeSelect, undo, redo,
       h("button", { class: "ghost", onclick: go.onTranscribe }, "Transcribe again"),
       h("button", { class: "primary", onclick: go.onExport }, "Export")),
     h("div", { class: "editor" }, h("div", { class: "stage" }, player.frame, player.transport), timeline.element, inspector));

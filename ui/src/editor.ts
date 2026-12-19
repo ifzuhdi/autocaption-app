@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { h } from "./dom";
 import { createOverlay } from "./overlay";
 import { stylePanel } from "./style-panel";
+import { templatePanel } from "./template-panel";
 import type { Player } from "./player";
 import { createTimeline } from "./timeline";
 import type { Caption, Opened, View } from "./types";
@@ -38,6 +39,12 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   const inspector = h("aside", { class: "inspector" }, tabs, body);
   let fonts: string[] = [];
   void invoke<string[]>("list_fonts").then((names) => { fonts = names; render(); }, go.onError);
+
+  const templates = templatePanel({
+    vertical: video.media.vertical,
+    apply: (template) => void edit({ do: "template", template }),
+    onError: go.onError,
+  });
 
   const chosen = (): Caption[] => view.captions.filter((c) => selected.has(c.id));
 
@@ -89,13 +96,15 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     tabs.replaceChildren(...(["caption", "style"] as const).map((name) =>
       h("button", { class: tab === name ? "on" : "ghost", onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style")));
     const scroll = inspector.scrollTop;
-    body.replaceChildren(...(tab === "caption" ? captionPanel() : stylePanel({
+    body.replaceChildren(...(tab === "caption" ? captionPanel() : [templates.element, ...stylePanel({
       style: view.style,
       fonts,
       change: (patch) => void edit({ do: "style", ids: [], patch }),
       lineChars: view.line_chars,
       changeLineChars: (chars) => void edit({ do: "line_chars", chars }),
-    })));
+      pause: view.pause_threshold,
+      changePause: (seconds) => void edit({ do: "pause", seconds }),
+    })]));
     inspector.scrollTop = scroll;
   }
 

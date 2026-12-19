@@ -7,10 +7,12 @@ export interface StyleOptions {
   change: (patch: Partial<Style>) => void;
   lineChars: number;
   changeLineChars: (chars: number) => void;
+  pause: number;
+  changePause: (seconds: number) => void;
 }
 
 /** Builds the Style tab from the current values; every change is sent as a small patch. */
-export function stylePanel({ style, fonts, change, lineChars, changeLineChars }: StyleOptions): Node[] {
+export function stylePanel({ style, fonts, change, lineChars, changeLineChars, pause, changePause }: StyleOptions): Node[] {
   const row = (label: string, input: HTMLElement) => h("label", { class: "row" }, h("span", {}, label), input);
   const number = (label: string, key: keyof Style, min: number, max: number) =>
     row(label, h("input", { type: "number", min: String(min), max: String(max), value: String(style[key]), onchange: (e: Event) => {
@@ -43,6 +45,11 @@ export function stylePanel({ style, fonts, change, lineChars, changeLineChars }:
         if (Number.isFinite(value)) changeLineChars(Math.round(value));
       } })),
       h("p", { class: "muted" }, "You can also drag the caption on the video.")),
+    section("Pauses",
+      row("Clear after (seconds)", h("input", { type: "number", min: "0", max: "30", step: "0.5", value: String(pause), onchange: (e: Event) => {
+        const value = (e.target as HTMLInputElement).valueAsNumber;
+        if (Number.isFinite(value)) changePause(value);
+      } }))),
     section("Box", toggle("Show a box", "box_on"), colour("Colour", "box_color"), number("Opacity %", "box_opacity", 0, 100)),
   ];
 }

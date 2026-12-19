@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 /// The smallest blank the pause rule may leave between two captions, in seconds.
 const MIN_BLANK: f64 = 1.0;
 const EPS: f64 = 1e-6;
+/// No caption can be trimmed shorter than this.
+const MIN_SHOWN: f64 = 0.04;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Word {
@@ -197,6 +199,10 @@ impl Document {
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum Edit {
     SetText { id: u32, text: String },
+    /// Drag one or both edges.
+    Trim { id: u32, start: Option<f64>, end: Option<f64> },
+    /// Drag the whole caption to a new start.
+    Move { id: u32, start: f64 },
 }
 
 fn missing() -> AppError {
@@ -207,6 +213,8 @@ impl Document {
     pub fn apply(&mut self, edit: &Edit) -> Result<()> {
         match edit {
             Edit::SetText { id, text } => self.set_text(*id, text),
+            Edit::Trim { id, start, end } => self.trim(*id, *start, *end),
+            Edit::Move { id, start } => self.move_to(*id, *start),
         }
     }
 
@@ -222,6 +230,48 @@ impl Document {
         for id in self.captions.remove(at).words {
             self.word_mut(id).deleted = true;
         }
+    }
+
+    /// The caption as shown, with the room its edges may use: from the previous caption's
+    /// hand-set or minimal end to the next caption's start.
+    fn room(&self, id: u32) -> Result<(Shown, f64, f64)> {
+        let track = self.timeline();
+        let at = track.iter().position(|c| c.id == id).ok_or_else(missing)?;
+        let floor = match at.checked_sub(1).map(|i| &track[i]) {
+            Some(previous) => {
+                let caption = &self.captions[self.index(previous.id)?];
+                caption.manual_end.map_or(previous.start + MIN_SHOWN, |end| end.min(previous.end))
+            }
+            None => 0.0,
+        };
+        let ceiling = track.get(at + 1).map_or(self.settings.duration, |next| next.start);
+        Ok((track[at].clone(), floor, ceiling))
+    }
+
+    fn trim(&mut self, id: u32, start: Option<f64>, end: Option<f64>) -> Result<()> {
+        let (shown, floor, ceiling) = self.room(id)?;
+        let at = self.index(id)?;
+        let start = start.map(|t| t.clamp(floor, (shown.end - MIN_SHOWN).max(floor)));
+        if let Some(t) = start {
+            self.captions[at].manual_start = Some(t);
+        }
+        if let Some(t) = end {
+            let from = start.unwrap_or(shown.start);
+            self.captions[at].manual_end = Some(t.clamp((from + MIN_SHOWN).min(ceiling), ceiling));
+        }
+        Ok(())
+    }
+
+    fn move_to(&mut self, id: u32, to: f64) -> Result<()> {
+        let (shown, floor, ceiling) = self.room(id)?;
+        let at = self.index(id)?;
+        let length = (shown.end - shown.start).min(ceiling - floor);
+        let start = to.clamp(floor, (ceiling - length).max(floor));
+        let caption = &mut self.captions[at];
+        caption.shift += start - shown.start;
+        caption.manual_start = Some(start);
+        caption.manual_end = Some(start + length);
+        Ok(())
     }
 
     /// Replaces a caption's text. With the same number of words each keeps its own time;

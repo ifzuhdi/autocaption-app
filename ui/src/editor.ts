@@ -21,6 +21,8 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
       else selected.add(id);
       render();
     },
+    onTrim: (id, start, end) => void edit({ do: "trim", id, start, end }),
+    onMove: (id, start) => void edit({ do: "move", id, start }),
   });
   player.onTime(timeline.setTime);
 

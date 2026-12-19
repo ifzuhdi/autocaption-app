@@ -37,3 +37,4 @@ The tickets name no milestones, so these follow the build order in the engineeri
 
 **QA after M2 (tickets 4 to 7), 2026-12-19:** short form of /qa, driving the real app. Damaged, missing and HEVC files each show a plain message; a horizontal video with an accented name opens; recent videos reopen. No defects found. Not tried by hand: mouse drag-and-drop from Explorer and the file picker dialog.
 
+- **#8** ([PR 35](https://github.com/ifzuhdi/autocaption-app/pull/35)). Transcribe offline. Test: open a new video, choose a mode, Transcribe; try Cancel mid-way. Unsure: not tried with the network physically off (the transcriber is set to never go online); Cancel is covered by tests on the process runner, not clicked in the app.

@@ -1,0 +1,279 @@
+//! The caption engine: a word-timed transcript and settings go in, the caption track comes
+//! out. Pure and deterministic: no files, video or clock.
+use serde::{Deserialize, Serialize};
+
+/// The smallest blank the pause rule may leave between two captions, in seconds.
+const MIN_BLANK: f64 = 1.0;
+const EPS: f64 = 1e-6;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Word {
+    pub id: u32,
+    pub text: String,
+    pub start: f64,
+    pub end: f64,
+    #[serde(default = "certain")]
+    pub confidence: f32,
+    #[serde(default)]
+    pub language: String,
+    #[serde(default)]
+    pub deleted: bool,
+}
+
+fn certain() -> f32 {
+    1.0
+}
+
+impl Word {
+    pub fn new(text: &str, start: f64, end: f64) -> Self {
+        Self { id: 0, text: text.into(), start, end, confidence: 1.0, language: "en".into(), deleted: false }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Word,
+    Three,
+    Sentence,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Settings {
+    pub mode: Mode,
+    /// A pause up to this long keeps the caption on screen.
+    pub pause_threshold: f64,
+    /// Longest line, in characters.
+    pub line_chars: usize,
+    /// Length of the video.
+    pub duration: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Caption {
+    pub id: u32,
+    pub words: Vec<u32>,
+    pub manual_start: Option<f64>,
+    pub manual_end: Option<f64>,
+    /// How far the words moved with a hand-moved caption.
+    pub shift: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ShownWord {
+    pub id: u32,
+    pub text: String,
+    pub start: f64,
+    pub end: f64,
+    pub confidence: f32,
+    pub language: String,
+}
+
+/// A caption as it appears on screen.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Shown {
+    pub id: u32,
+    pub start: f64,
+    pub end: f64,
+    /// When its last word finishes; anything after this is the caption being held.
+    pub speech_end: f64,
+    pub words: Vec<ShownWord>,
+    pub text: String,
+    pub lines: Vec<String>,
+    /// Which words each line holds, as indexes into `words`.
+    pub line_words: Vec<Vec<usize>>,
+    pub manual: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Document {
+    pub words: Vec<Word>,
+    pub captions: Vec<Caption>,
+    pub settings: Settings,
+    next_id: u32,
+}
+
+impl Document {
+    pub fn new(mut words: Vec<Word>, settings: Settings) -> Self {
+        words.sort_by(|a, b| a.start.total_cmp(&b.start));
+        let mut next_id = 0;
+        for w in &mut words {
+            next_id += 1;
+            w.id = next_id;
+        }
+        let mut doc = Document { words, captions: Vec::new(), settings, next_id };
+        let all: Vec<u32> = doc.words.iter().map(|w| w.id).collect();
+        doc.captions = doc.group(&all);
+        doc
+    }
+
+    fn word(&self, id: u32) -> &Word {
+        // Ids are handed out in order and words are never removed, only marked deleted.
+        &self.words[self.words.iter().position(|w| w.id == id).expect("caption refers to a known word")]
+    }
+
+    fn id(&mut self) -> u32 {
+        self.next_id += 1;
+        self.next_id
+    }
+
+    fn group(&mut self, ids: &[u32]) -> Vec<Caption> {
+        let words: Vec<Word> = ids.iter().map(|id| self.word(*id).clone()).collect();
+        let max = self.settings.line_chars;
+        let groups = match self.settings.mode {
+            Mode::Word => words.iter().map(|w| vec![w.id]).collect(),
+            Mode::Three => group_three(&words, max),
+            Mode::Sentence => group_sentences(&words, max),
+        };
+        groups
+            .into_iter()
+            .map(|words| Caption { id: self.id(), words, manual_start: None, manual_end: None, shift: 0.0 })
+            .collect()
+    }
+
+    fn start_of(&self, c: &Caption) -> f64 {
+        c.manual_start.unwrap_or_else(|| c.words.first().map_or(0.0, |id| self.word(*id).start + c.shift))
+    }
+
+    fn speech_end_of(&self, c: &Caption) -> f64 {
+        c.words.last().map_or(0.0, |id| self.word(*id).end + c.shift)
+    }
+
+    /// The caption track: the pause rule applied, hand-set times kept, never overlapping.
+    pub fn timeline(&self) -> Vec<Shown> {
+        let mut order: Vec<&Caption> = self.captions.iter().filter(|c| !c.words.is_empty()).collect();
+        order.sort_by(|a, b| self.start_of(a).total_cmp(&self.start_of(b)));
+        let threshold = self.settings.pause_threshold;
+        (0..order.len())
+            .map(|i| {
+                let c = order[i];
+                let start = self.start_of(c);
+                let speech_end = self.speech_end_of(c);
+                let next = order.get(i + 1).map(|n| self.start_of(n));
+                let auto = match next {
+                    None => (speech_end + threshold).min(self.settings.duration),
+                    Some(next) if next - speech_end <= threshold + EPS => next,
+                    Some(next) if next - (speech_end + threshold) < MIN_BLANK - EPS => next,
+                    Some(_) => speech_end + threshold,
+                };
+                let end = c.manual_end.unwrap_or(auto).min(next.unwrap_or(f64::MAX)).max(start);
+                let words: Vec<ShownWord> = c
+                    .words
+                    .iter()
+                    .map(|id| {
+                        let w = self.word(*id);
+                        let clamp = |t: f64| (t + c.shift).clamp(start, end);
+                        ShownWord { id: w.id, text: w.text.clone(), start: clamp(w.start), end: clamp(w.end), confidence: w.confidence, language: w.language.clone() }
+                    })
+                    .collect();
+                let texts: Vec<&str> = words.iter().map(|w| w.text.as_str()).collect();
+                let line_words = wrap(&texts, self.settings.line_chars);
+                let lines = line_words.iter().map(|l| l.iter().map(|i| texts[*i]).collect::<Vec<_>>().join(" ")).collect();
+                Shown {
+                    id: c.id,
+                    start,
+                    end,
+                    speech_end: speech_end.clamp(start, end),
+                    text: texts.join(" "),
+                    lines,
+                    line_words,
+                    words,
+                    manual: c.manual_start.is_some() || c.manual_end.is_some(),
+                }
+            })
+            .collect()
+    }
+}
+
+fn ends_sentence(w: &str) -> bool {
+    w.trim_end_matches(['"', '\'', ')', '”', '’']).ends_with(['.', '?', '!', '…'])
+}
+
+fn ends_phrase(w: &str) -> bool {
+    ends_sentence(w) || w.ends_with([',', ';', ':', '—'])
+}
+
+fn length(words: &[&str]) -> usize {
+    words.iter().map(|w| w.chars().count()).sum::<usize>() + words.len().saturating_sub(1)
+}
+
+/// Splits words into lines no longer than `max`, keeping two lines about equally long.
+pub fn wrap(words: &[&str], max: usize) -> Vec<Vec<usize>> {
+    let all: Vec<usize> = (0..words.len()).collect();
+    if words.is_empty() || length(words) <= max {
+        return if words.is_empty() { Vec::new() } else { vec![all] };
+    }
+    let balanced = (1..words.len())
+        .map(|k| (k, length(&words[..k]), length(&words[k..])))
+        .filter(|(_, a, b)| *a <= max && *b <= max)
+        .min_by_key(|(_, a, b)| *a.max(b));
+    if let Some((k, _, _)) = balanced {
+        return vec![all[..k].to_vec(), all[k..].to_vec()];
+    }
+    let mut lines: Vec<Vec<usize>> = vec![Vec::new()];
+    for i in all {
+        let line = lines.last_mut().expect("at least one line");
+        let used: Vec<&str> = line.iter().chain([&i]).map(|j| words[*j]).collect();
+        if line.is_empty() || length(&used) <= max {
+            line.push(i);
+        } else {
+            lines.push(vec![i]);
+        }
+    }
+    lines
+}
+
+fn group_three(words: &[Word], line_chars: usize) -> Vec<Vec<u32>> {
+    let mut groups: Vec<Vec<u32>> = Vec::new();
+    let mut current: Vec<&Word> = Vec::new();
+    for (i, w) in words.iter().enumerate() {
+        current.push(w);
+        let next = words.get(i + 1);
+        let stop = current.len() == 3
+            || ends_phrase(&w.text)
+            || next.is_none_or(|n| {
+                let longer: Vec<&str> = current.iter().map(|w| w.text.as_str()).chain([n.text.as_str()]).collect();
+                n.start - w.end > 0.5 || length(&longer) > line_chars * 2
+            });
+        if stop {
+            groups.push(current.drain(..).map(|w| w.id).collect());
+        }
+    }
+    groups
+}
+
+fn group_sentences(words: &[Word], line_chars: usize) -> Vec<Vec<u32>> {
+    let mut groups = Vec::new();
+    let mut from = 0;
+    for (i, w) in words.iter().enumerate() {
+        if ends_sentence(&w.text) || words.get(i + 1).is_none_or(|n| n.start - w.end > 1.0) {
+            chunk(&words[from..=i], line_chars, &mut groups);
+            from = i + 1;
+        }
+    }
+    groups
+}
+
+/// Cuts one sentence into pieces of at most two lines, preferring a comma or a breath.
+fn chunk(mut rest: &[Word], line_chars: usize, out: &mut Vec<Vec<u32>>) {
+    let fits = |words: &[Word]| {
+        let texts: Vec<&str> = words.iter().map(|w| w.text.as_str()).collect();
+        wrap(&texts, line_chars).len() <= 2
+    };
+    while !rest.is_empty() {
+        let mut most = 1;
+        while most < rest.len() && fits(&rest[..=most]) {
+            most += 1;
+        }
+        let cut = if most == rest.len() {
+            most
+        } else {
+            (most / 2 + 1..=most)
+                .rev()
+                .find(|&k| ends_phrase(&rest[k - 1].text) || rest[k].start - rest[k - 1].end > 0.3)
+                .unwrap_or(most)
+        };
+        out.push(rest[..cut].iter().map(|w| w.id).collect());
+        rest = &rest[cut..];
+    }
+}

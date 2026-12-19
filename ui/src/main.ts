@@ -7,9 +7,9 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
 import { createPlayer, type Player } from "./player";
+import { createTimeline } from "./timeline";
+import type { Opened, View } from "./types";
 
-interface Media { width: number; height: number; vertical: boolean; fps: string; duration: number }
-interface Opened { path: string; name: string; media: Media }
 interface AppError { message: string; action: string }
 
 const root = document.getElementById("app")!;
@@ -49,17 +49,30 @@ function showStart() {
   root.replaceChildren(h("div", { class: "screen" }, h("div", { class: "center" }, drop)));
 }
 
-function showEditor(video: Opened) {
+async function showEditor(video: Opened) {
   player?.destroy();
   drop = null;
-  player = createPlayer(convertFileSrc(video.path), rate(video.media.fps));
+  const p = (player = createPlayer(convertFileSrc(video.path), rate(video.media.fps)));
+  let view = await invoke<View>("load_sample");
+  const selected = new Set<number>();
+  const timeline = createTimeline({
+    duration: video.media.duration,
+    onSeek: p.seekTo,
+    onSelect: (id, additive) => {
+      if (!additive) selected.clear();
+      selected.has(id) && additive ? selected.delete(id) : selected.add(id);
+      timeline.setCaptions(view.captions, selected);
+    },
+  });
+  timeline.setCaptions(view.captions, selected);
+  p.onTime(timeline.setTime);
   root.replaceChildren(h("div", { class: "screen" },
     h("div", { class: "topbar" },
       h("button", { class: "ghost", onclick: showStart }, "Back"),
       h("h1", {}, video.name),
       h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
       h("span", { class: "muted" }, video.media.vertical ? "Vertical" : "Horizontal")),
-    h("div", { class: "stage", style: "flex:1" }, player.frame, player.transport)));
+    h("div", { class: "editor" }, h("div", { class: "stage" }, p.frame, p.transport), timeline.element, h("aside", { class: "inspector" }))));
 }
 
 window.addEventListener("keydown", (e) => {

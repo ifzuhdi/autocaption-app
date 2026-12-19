@@ -40,3 +40,18 @@ fn a_larger_spoken_word_does_not_move_the_line() {
     let (a, b) = (right_edge(&mut r, 0.1), right_edge(&mut r, 0.5));
     assert!(a.abs_diff(b) <= 2, "{a} {b}");
 }
+
+#[test]
+fn a_larger_spoken_word_leaves_a_gap_before_it() {
+    let style = Style { highlight_on: true, uppercase: true, size: 90.0, shadow_distance: 0.0, shadow_blur: 0.0, outline: 0.0, ..Style::default() };
+    let mut r = Renderer::new(1080, 1920).unwrap();
+    r.load(&ass::build(&doc("the materials", Mode::Three).timeline(), &style, 1080, 1920, Mode::Three)).unwrap();
+    // While "materials" is spoken, compare where "the" ends with where the yellow word starts.
+    let f = r.render(0.5).frame.unwrap();
+    let columns = |wanted: &dyn Fn(&[u8]) -> bool| -> Vec<u32> {
+        f.rgba.chunks(4).enumerate().filter(|(_, p)| p[3] > 128 && wanted(p)).map(|(i, _)| i as u32 % f.w).collect()
+    };
+    let yellow_from = columns(&|p| p[2] < 140).into_iter().min().unwrap();
+    let white_to = columns(&|p| p[2] > 200).into_iter().max().unwrap();
+    assert!(yellow_from > white_to + 14, "gap from {white_to} to {yellow_from}");
+}

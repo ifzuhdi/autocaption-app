@@ -4,7 +4,7 @@ use autocaption_core::error::{AppError, ErrorKind, Result};
 use autocaption_core::media::{probe, MediaInfo};
 use autocaption_core::render::Renderer;
 use autocaption_core::style::Style;
-use autocaption_core::{ass, fonts, names};
+use autocaption_core::{ass, fonts, names, proxy};
 use autocaption_core::templates::{Template, Templates};
 use autocaption_core::export::{self, Preset};
 use autocaption_core::project::{self, Project, Recent, RecentVideo};
@@ -85,6 +85,8 @@ pub struct OpenedVideo {
     media: MediaInfo,
     /// The captions saved earlier, when there are any.
     view: Option<View>,
+    needs_preview: bool,
+    preview: Option<PathBuf>,
 }
 
 fn recent(app: &tauri::AppHandle) -> Result<Recent> {
@@ -100,23 +102,19 @@ pub fn recent_videos(app: tauri::AppHandle) -> Result<Vec<RecentVideo>> {
 #[tauri::command]
 pub async fn open_video(app: tauri::AppHandle, path: PathBuf) -> Result<OpenedVideo> {
     let media = probe(&path)?;
-    if !media.playable {
-        return Err(AppError::new(
-            ErrorKind::Unsupported,
-            format!("This video ({}) can't be played inside the app yet.", media.video_codec),
-            "Export it from DaVinci as H.264 MP4 and open that file.",
-        ));
-    }
     let project = project::load(&path)?.unwrap_or_default();
-    app.asset_protocol_scope()
-        .allow_file(&path)
-        .map_err(|_| AppError::new(ErrorKind::Internal, "The video couldn't be opened for playback.", "Restart Autocaption and try again."))?;
+    // Heavy or unplayable videos are previewed from a lighter copy, made once.
+    let needs_preview = proxy::needed(&media);
+    let preview = if needs_preview { proxy::existing(&path, &previews(&app)?) } else { None };
+    if let Some(file) = preview.as_deref().or((!needs_preview).then_some(path.as_path())) {
+        allow(&app, file)?;
+    }
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     // Losing the list is not worth refusing to open the video.
     let _ = recent(&app)?.add(&path);
     let shown = project.history.as_ref().map(view);
     *app.state::<AppState>().lock() = Some(Session { video: path.clone(), media: media.clone(), project, renderer: None, stale: true });
-    Ok(OpenedVideo { path, name, media, view: shown })
+    Ok(OpenedVideo { path, name, media, view: shown, needs_preview, preview })
 }
 
 /// Runs one change on the open project, saves it and returns the new track.
@@ -364,4 +362,39 @@ pub fn add_name(app: tauri::AppHandle, name: String) -> Result<()> {
     let mut list = names::load_always(&file);
     list.push(name.trim_matches(|c: char| !c.is_alphanumeric()).to_string());
     names::save_always(&file, &list).map_err(|e| AppError::new(ErrorKind::CannotSave, format!("The names list couldn't be saved ({e})."), "Check that your user folder isn't full."))
+}
+
+fn previews(app: &tauri::AppHandle) -> Result<PathBuf> {
+    let dir = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart Autocaption."))?;
+    Ok(dir.join("previews"))
+}
+
+/// Lets the interface play this one file.
+fn allow(app: &tauri::AppHandle, file: &std::path::Path) -> Result<()> {
+    app.asset_protocol_scope()
+        .allow_file(file)
+        .map_err(|_| AppError::new(ErrorKind::Internal, "The video couldn't be opened for playback.", "Restart Autocaption and try again."))
+}
+
+#[tauri::command]
+pub async fn make_preview(app: tauri::AppHandle) -> Result<PathBuf> {
+    let state = app.state::<AppState>();
+    let (video, media) = {
+        let guard = state.lock();
+        let session = guard.as_ref().ok_or_else(no_video)?;
+        (session.video.clone(), session.media.clone())
+    };
+    let cache = previews(&app)?;
+    let cancel = state.start_job()?;
+    let handle = app.clone();
+    let made = tauri::async_runtime::spawn_blocking(move || {
+        proxy::make(&video, &media, &cache, &cancel, &mut |p| {
+            let _ = handle.emit("job", p);
+        })
+    })
+    .await;
+    state.end_job();
+    let copy = made.map_err(|_| AppError::new(ErrorKind::Internal, "The preview stopped unexpectedly.", "Try again."))??;
+    allow(&app, &copy)?;
+    Ok(copy)
 }

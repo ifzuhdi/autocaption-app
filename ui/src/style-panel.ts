@@ -30,6 +30,11 @@ export function stylePanel({ style, fonts, change, lineChars, changeLineChars }:
     section("Text", row("Font", font), number("Size", "size", 16, 300), toggle("Bold", "bold"), toggle("Uppercase", "uppercase"), colour("Colour", "color")),
     section("Outline", colour("Colour", "outline_color"), number("Thickness", "outline", 0, 30)),
     section("Shadow", colour("Colour", "shadow_color"), number("Distance", "shadow_distance", 0, 40), number("Softness", "shadow_blur", 0, 30)),
+    section("Motion",
+      row("Entrance", h("select", { onchange: (e: Event) => change({ animation: (e.target as HTMLSelectElement).value as Style["animation"] }) },
+        ...([["none", "None"], ["fade", "Fade"], ["pop", "Pop"], ["slide_up", "Slide up"]] as const).map(([value, name]) => h("option", { value, selected: style.animation === value }, name))))),
+    section("Spoken word", toggle("Highlight it", "highlight_on"), colour("Colour", "highlight_color"), number("Size %", "highlight_scale", 100, 150),
+      h("p", { class: "muted" }, "Shows with three words or sentences.")),
     section("Position",
       h("div", { class: "buttons" }, ...([["Top", 0.16], ["Middle", 0.55], ["Bottom", 0.82]] as const).map(([name, y]) =>
         h("button", { class: Math.abs(style.y - y) < 0.001 ? "on" : "", onclick: () => change({ x: 0.5, y }) }, name))),

@@ -38,3 +38,6 @@ The tickets name no milestones, so these follow the build order in the engineeri
 **QA after M2 (tickets 4 to 7), 2026-12-19:** short form of /qa, driving the real app. Damaged, missing and HEVC files each show a plain message; a horizontal video with an accented name opens; recent videos reopen. No defects found. Not tried by hand: mouse drag-and-drop from Explorer and the file picker dialog.
 
 - **#8** ([PR 35](https://github.com/ifzuhdi/autocaption-app/pull/35)). Transcribe offline. Test: open a new video, choose a mode, Transcribe; try Cancel mid-way. Unsure: not tried with the network physically off (the transcriber is set to never go online); Cancel is covered by tests on the process runner, not clicked in the app.
+
+**QA after M3 (tickets 8, 9), 2026-12-19:** in the real app, a 21.6 s export was transcribed with the accurate model and exported. Stages and progress showed; the exported frame matched the preview; 25 fps, AAC audio and length kept. Not checked: cancel clicked in the app, the save dialog, a long video.
+

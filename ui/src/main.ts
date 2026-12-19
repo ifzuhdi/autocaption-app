@@ -8,6 +8,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
 import { createOverlay } from "./overlay";
 import { showSetup } from "./setup";
+import { showExport } from "./export";
 import { createPlayer, type Player } from "./player";
 import { createTimeline } from "./timeline";
 import type { Opened, Recent, View } from "./types";
@@ -69,6 +70,15 @@ function showTranscribe(video: Opened) {
   root.replaceChildren(showSetup(video, { onDone: (view) => showEditor(video, view), onBack: showStart, onError: banner }));
 }
 
+function openExport(video: Opened) {
+  player?.destroy();
+  player = null;
+  root.replaceChildren(showExport(video, {
+    onBack: () => void openPath(video.path),
+    onError: banner,
+  }));
+}
+
 function showEditor(video: Opened, first: View) {
   player?.destroy();
   drop = null;
@@ -95,7 +105,8 @@ function showEditor(video: Opened, first: View) {
       h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
       h("span", { class: "muted" }, video.media.vertical ? "Vertical" : "Horizontal"),
       h("span", { class: "spacer" }),
-      h("button", { class: "ghost", onclick: () => showTranscribe(video) }, "Transcribe again")),
+      h("button", { class: "ghost", onclick: () => showTranscribe(video) }, "Transcribe again"),
+      h("button", { class: "primary", onclick: () => openExport(video) }, "Export")),
     h("div", { class: "editor" }, h("div", { class: "stage" }, p.frame, p.transport), timeline.element, h("aside", { class: "inspector" }))));
 }
 

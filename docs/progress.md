@@ -63,3 +63,4 @@ The tickets name no milestones, so these follow the build order in the engineeri
 
 **QA after M5 (tickets 19-24), 2026-12-19:** in the real app: jump to an uncertain word, replace everywhere and undo, transcribe one caption again, export with the Instagram preset. An HEVC file opened through a preview copy. No new defects. Not checked: German, Indonesian or Mixed speech; a real 4K export; names typed into the setup screen by hand.
 
+- **#25** ([PR 53](https://github.com/ifzuhdi/autocaption-app/pull/53)). Installer. Test: run release/Autocaption/Autocaption_0.1.0_x64-setup.exe (196 MB, models folder beside it). Unsure: models are 7.6 GB, not the spec's 4 GB; only tried on this laptop, installed to a temporary folder; NOT tried: network off, upgrade over an older version, uninstall, a damaged models folder in the installed app. Issue left open.

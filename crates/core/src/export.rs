@@ -17,6 +17,10 @@ pub enum Preset {
     /// Source resolution, visually lossless.
     #[default]
     Best,
+    /// The source size at YouTube's recommended bitrate.
+    Youtube,
+    /// 1080 wide, sized for Instagram.
+    Instagram,
     /// Exactly lossless; used to check that the export matches the preview.
     Lossless,
 }
@@ -54,6 +58,43 @@ pub fn warnings(media: &MediaInfo) -> Vec<String> {
     out
 }
 
+fn rate(fps: &str) -> f64 {
+    let mut parts = fps.split('/').map(|p| p.parse::<f64>().unwrap_or(0.0));
+    let top = parts.next().unwrap_or(0.0);
+    top / parts.next().filter(|d| *d > 0.0).unwrap_or(1.0)
+}
+
+/// YouTube's recommended SDR upload bitrate, by the shorter side and frame rate.
+pub fn youtube_mbps(media: &MediaInfo) -> f64 {
+    let high = rate(&media.fps) > 31.0;
+    let (standard, fast) = match media.width.min(media.height) {
+        2000.. => (40.0, 60.0),
+        1300.. => (16.0, 24.0),
+        900.. => (8.0, 12.0),
+        600.. => (5.0, 7.5),
+        420.. => (2.5, 4.0),
+        _ => (1.0, 1.5),
+    };
+    if high { fast } else { standard }
+}
+
+/// What to know before exporting with this preset.
+pub fn warnings_for(media: &MediaInfo, preset: Preset) -> Vec<String> {
+    let mut out = warnings(media);
+    if preset == Preset::Instagram {
+        if media.duration > 15.0 * 60.0 {
+            out.push("This video is longer than 15 minutes, which Instagram won't accept as a reel.".into());
+        }
+        let shape = f64::from(media.width) / f64::from(media.height.max(1));
+        if shape > 1.91 {
+            out.push("This video is too wide for Instagram (more than 1.91:1), so Instagram will crop it.".into());
+        } else if shape < 9.0 / 16.0 - 0.01 {
+            out.push("This video is taller than 9:16, so Instagram will crop it.".into());
+        }
+    }
+    out
+}
+
 fn same_file(a: &Path, b: &Path) -> bool {
     match (a.canonicalize(), b.canonicalize()) {
         (Ok(a), Ok(b)) => a == b,
@@ -76,18 +117,36 @@ fn quick_sync() -> bool {
     })
 }
 
-fn video_args(preset: Preset, hardware: bool) -> Vec<&'static str> {
-    match (preset, hardware) {
+fn video_args(preset: Preset, hardware: bool, media: &MediaInfo) -> Vec<String> {
+    let target = match preset {
+        Preset::Youtube => Some(youtube_mbps(media)),
+        Preset::Instagram => Some(10.0),
+        _ => None,
+    };
+    if let Some(mbps) = target {
+        let encoder: &[&str] = if hardware { &["-c:v", "h264_qsv", "-preset", "slower", "-pix_fmt", "nv12"] } else { &["-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p"] };
+        let mut args: Vec<String> = encoder.iter().map(|a| a.to_string()).collect();
+        let k = |v: f64| format!("{}k", (v * 1000.0).round() as u64);
+        args.extend(["-profile:v".into(), "high".into(), "-b:v".into(), k(mbps), "-maxrate".into(), k(mbps * 1.5), "-bufsize".into(), k(mbps * 2.0)]);
+        return args;
+    }
+    let fixed: Vec<&str> = match (preset, hardware) {
         (Preset::Lossless, _) => vec!["-c:v", "libx264", "-preset", "ultrafast", "-qp", "0", "-pix_fmt", "yuv444p"],
         (Preset::Best, true) => vec!["-c:v", "h264_qsv", "-preset", "slower", "-global_quality", "18", "-pix_fmt", "nv12"],
-        (Preset::Best, false) => vec!["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p"],
-    }
+        _ => vec!["-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p"],
+    };
+    fixed.into_iter().map(String::from).collect()
 }
 
 /// A generous guess at the size of the export, in bytes.
 fn expected_size(media: &MediaInfo, preset: Preset) -> u64 {
     let pixels = f64::from(media.width * media.height);
-    let per_second = if preset == Preset::Lossless { pixels * 30.0 } else { pixels * 30.0 * 0.4 / 8.0 };
+    let per_second = match preset {
+        Preset::Lossless => pixels * 30.0,
+        Preset::Best => pixels * 30.0 * 0.4 / 8.0,
+        Preset::Youtube => youtube_mbps(media) * 1_500_000.0 / 8.0,
+        Preset::Instagram => 15_000_000.0 / 8.0,
+    };
     (per_second * media.duration) as u64 + 50_000_000
 }
 
@@ -113,7 +172,7 @@ pub fn run(job: &Job, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) 
     partial.push(".part.mp4");
     let partial = PathBuf::from(partial);
 
-    let hardware = job.preset == Preset::Best && quick_sync();
+    let hardware = job.preset != Preset::Lossless && quick_sync();
     let mut result = encode(job, work.path(), &partial, hardware, cancel, progress);
     // The hardware encoder can refuse a size or format that software handles.
     if hardware && result.as_ref().is_err_and(|e| e.kind == ErrorKind::Export) {
@@ -140,17 +199,20 @@ fn encode(job: &Job, work: &Path, partial: &Path, hardware: bool, cancel: &Atomi
     // Tagging the frames first makes libass convert its colours with the video's own matrix.
     // The lossless check draws at full colour resolution, so 4:2:0 doesn't blur the comparison.
     let full = if job.preset == Preset::Lossless { "format=yuv444p," } else { "" };
-    let filter = format!("setparams=colorspace={matrix}:range={range},{full}ass=captions.ass");
+    // Captions are drawn at the source size first, so they look as previewed, then resized.
+    let resize = if job.preset == Preset::Instagram { ",scale=1080:-2:flags=lanczos" } else { "" };
+    let filter = format!("setparams=colorspace={matrix}:range={range},{full}ass=captions.ass{resize}");
     let mut command = crate::tools::command("ffmpeg")?;
     command
         .current_dir(work)
         .args(["-v", "error", "-nostdin", "-y", "-i"])
         .arg(absolute(&job.video))
         .args(["-map", "0:v:0", "-map", "0:a?", "-vf", &filter, "-fps_mode", "passthrough"])
-        .args(video_args(job.preset, hardware))
+        .args(video_args(job.preset, hardware, media))
         .args(["-colorspace", matrix, "-color_range", range]);
     match media.audio_codec.as_deref() {
-        Some("aac") => command.args(["-c:a", "copy"]),
+        // Instagram wants 48 kHz at most, so only its preset re-encodes AAC.
+        Some("aac") if job.preset != Preset::Instagram => command.args(["-c:a", "copy"]),
         _ => command.args(["-c:a", "aac", "-b:a", "320k"]),
     };
     command.args(["-movflags", "+faststart", "-progress", "pipe:1"]).arg(absolute(partial));

@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
+import { progressCard } from "./job";
 import { createOverlay } from "./overlay";
 import { stylePanel } from "./style-panel";
 import { templatePanel } from "./template-panel";
@@ -63,6 +64,22 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     return ask("Text fixes, deleted and added captions are kept. Hand-set timing, splits, merges and single-caption styling will be reset. Undo brings them back.", { title: "Switch caption mode", kind: "warning" });
   }
 
+  let redoing: HTMLElement | null = null;
+  let redoLanguage = "de";
+  async function redoCaption(id: number) {
+    if (redoing) return;
+    const job = progressCard("Preparing audio");
+    redoing = job.element;
+    render();
+    try {
+      await run("redo_caption", { id, language: redoLanguage, model: "accurate" });
+    } finally {
+      job.done();
+      redoing = null;
+      render();
+    }
+  }
+
   const chosen = (): Caption[] => view.captions.filter((c) => selected.has(c.id));
 
   /** Runs a command that changes the captions and shows the result. */
@@ -101,6 +118,12 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
           h("button", { title: "Ctrl+B", onclick: () => void edit({ do: "split", id: c.id, at: now() }) }, "Split at playhead"),
           h("button", { title: "Ctrl+M", onclick: () => void edit({ do: "merge", id: c.id }) }, "Merge with next"),
           remove)),
+      h("section", {},
+        h("h3", {}, "Wrong language?"),
+        redoing ?? h("div", { class: "buttons" },
+          h("select", { "aria-label": "Language of this caption", onchange: (e: Event) => { redoLanguage = (e.target as HTMLSelectElement).value; } },
+            ...([["en", "English"], ["de", "German"], ["id", "Indonesian"]] as const).map(([value, name]) => h("option", { value, selected: value === redoLanguage }, name))),
+          h("button", { onclick: () => void redoCaption(c.id) }, "Transcribe this caption again"))),
     ];
   }
 

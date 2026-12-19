@@ -149,9 +149,15 @@ fn models() -> Option<PathBuf> {
 }
 
 /// Pulls the sound out of the video as the transcriber wants it.
-fn extract_audio(video: &Path, to: &Path) -> Result<()> {
-    let ok = crate::tools::command("ffmpeg")?
-        .args(["-v", "error", "-y", "-i"])
+/// The sound as 16 kHz mono; `part` is a start and end in seconds, or all of it.
+fn extract_audio(video: &Path, to: &Path, part: Option<(f64, f64)>) -> Result<()> {
+    let mut command = crate::tools::command("ffmpeg")?;
+    command.args(["-v", "error", "-y"]);
+    if let Some((from, until)) = part {
+        command.args(["-ss", &format!("{from:.3}"), "-t", &format!("{:.3}", until - from)]);
+    }
+    let ok = command
+        .arg("-i")
         .arg(video)
         .args(["-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le"])
         .arg(to)
@@ -161,13 +167,35 @@ fn extract_audio(video: &Path, to: &Path) -> Result<()> {
     ok.then_some(()).ok_or_else(|| failed("The sound couldn't be read from this video.", "Check that the export has an audio track, then try again."))
 }
 
-/// A stretch of the video to transcribe, in seconds; `None` is all of it.
+/// The whole video.
 pub fn video(video: &Path, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
+    listen(video, None, request, work, cancel, progress)
+}
+
+/// Only the stretch from `from` to `to` seconds; word times are the video's own.
+pub fn range(video: &Path, from: f64, to: f64, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
+    const AROUND: f64 = 0.2;
+    let begin = (from - AROUND).max(0.0);
+    let mut words = listen(video, Some((begin, to + AROUND)), request, work, cancel, progress)?;
+    for w in &mut words {
+        w.start += begin;
+        w.end += begin;
+    }
+    // The extra audio around the edges may hold the neighbours' words.
+    words.retain(|w| (from..to).contains(&((w.start + w.end) / 2.0)));
+    for w in &mut words {
+        w.start = w.start.max(from);
+        w.end = w.end.min(to);
+    }
+    Ok(words)
+}
+
+fn listen(video: &Path, part: Option<(f64, f64)>, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
     let (python, script) = sidecar()?;
     std::fs::create_dir_all(work).map_err(|e| failed(format!("A working folder couldn't be made ({e})."), "Check that your disk isn't full."))?;
     progress(&Progress { stage: "preparing".into(), fraction: 0.0, eta: None });
     let audio = work.join("audio.wav");
-    extract_audio(video, &audio)?;
+    extract_audio(video, &audio, part)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(cancelled());
     }

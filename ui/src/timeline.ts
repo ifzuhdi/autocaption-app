@@ -5,6 +5,8 @@ interface Options {
   duration: number;
   onSeek: (t: number) => void;
   onSelect: (id: number, additive: boolean) => void;
+  onTrim: (id: number, start: number | null, end: number | null) => void;
+  onMove: (id: number, start: number) => void;
 }
 
 /** One caption track under the video. Scroll to move, Ctrl + wheel to zoom. */
@@ -37,6 +39,32 @@ export function createTimeline(options: Options) {
     if (x < scroll.scrollLeft || x > scroll.scrollLeft + scroll.clientWidth - 40) scroll.scrollLeft = x - 40;
   }
 
+  /** Follows the pointer on a caption's edge or body, then reports the new times once. */
+  function drag(e: PointerEvent, c: Caption, part: "start" | "end" | "move") {
+    const current = () => clips.querySelector<HTMLElement>(`[data-id="${c.id}"]`);
+    const from = e.clientX;
+    let delta = 0;
+    const move = (m: PointerEvent) => {
+      if (Math.abs(m.clientX - from) < 3 && delta === 0) return;
+      delta = (m.clientX - from) / pxPerSec;
+      const start = part === "end" ? c.start : Math.max(0, c.start + delta);
+      const end = part === "start" ? c.end : c.end + delta;
+      const clip = current();
+      if (!clip) return;
+      clip.style.left = `${start * pxPerSec}px`;
+      clip.style.width = `${Math.max(2, (end - start) * pxPerSec - 1)}px`;
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (delta === 0) return;
+      if (part === "move") options.onMove(c.id, c.start + delta);
+      else options.onTrim(c.id, part === "start" ? c.start + delta : null, part === "end" ? c.end + delta : null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
   function render() {
     track.style.width = `${options.duration * pxPerSec}px`;
     const every = [0.5, 1, 2, 5, 10, 30, 60].find((s) => s * pxPerSec >= 70) ?? 120;
@@ -52,11 +80,15 @@ export function createTimeline(options: Options) {
         "data-id": c.id,
         onpointerdown: (e: PointerEvent) => {
           e.stopPropagation();
-          options.onSelect(c.id, e.ctrlKey || e.shiftKey);
           options.onSeek(c.start + 0.001);
+          const additive = e.ctrlKey || e.shiftKey;
+          if (!additive) drag(e, c, "move");
+          options.onSelect(c.id, additive);
         },
       },
       c.text,
+      h("span", { class: "edge l", onpointerdown: (e: PointerEvent) => { e.stopPropagation(); options.onSelect(c.id, false); drag(e, c, "start"); } }),
+      h("span", { class: "edge r", onpointerdown: (e: PointerEvent) => { e.stopPropagation(); options.onSelect(c.id, false); drag(e, c, "end"); } }),
       held > 2 && h("span", { class: "held", style: `width:${held}px` }),
       c.overridden && h("span", { class: "dot", title: "Styled on its own" }));
     }));

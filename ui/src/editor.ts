@@ -25,6 +25,9 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     onMove: (id, start) => void edit({ do: "move", id, start }),
   });
   player.onTime(timeline.setTime);
+  const now = () => player.video.currentTime;
+  const addCaption = () => void edit({ do: "add", at: now(), text: "New caption" });
+  timeline.tools.prepend(h("button", { class: "ghost", title: "Add a caption at the playhead", onclick: addCaption }, "Add caption"));
 
   const undo = h("button", { class: "ghost", title: "Ctrl+Z", onclick: () => run("step", { redo: false }) }, "Undo");
   const redo = h("button", { class: "ghost", title: "Ctrl+Y", onclick: () => run("step", { redo: true }) }, "Redo");
@@ -47,13 +50,28 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   function captionPanel(): Node[] {
     const picked = chosen();
     if (!picked.length) return [h("section", {}, h("p", { class: "muted" }, "Select a caption on the timeline to edit it."))];
-    if (picked.length > 1) return [h("section", {}, h("h3", {}, `${picked.length} captions selected`))];
+    const remove = h("button", { title: "Delete", onclick: () => void edit({ do: "delete", ids: picked.map((c) => c.id) }) }, "Delete");
+    if (picked.length > 1) return [h("section", {}, h("h3", {}, `${picked.length} captions selected`), h("div", { class: "buttons" }, remove))];
     const [c] = picked;
     const text = h("textarea", { rows: 3, value: c.text, "aria-label": "Caption text" });
     const commit = () => { if (text.value.trim() !== c.text) void edit({ do: "set_text", id: c.id, text: text.value }); };
     text.addEventListener("change", commit);
     text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); text.blur(); } });
-    return [h("section", {}, h("h3", {}, "Text"), text, h("p", { class: "muted" }, "Enter applies the change"))];
+    return [
+      h("section", {}, h("h3", {}, "Text"), text, h("p", { class: "muted" }, "Enter applies the change")),
+      h("section", {},
+        h("h3", {}, "Words"),
+        h("div", { class: "words" }, ...c.words.map((w, i) => h("button", {
+          class: w.confidence < 0.5 ? "unsure" : "",
+          title: i ? "Click to hear it; double-click to split before it" : "Click to hear it",
+          onclick: () => player.seekTo(w.start + 0.001),
+          ondblclick: () => { if (i) void edit({ do: "split", id: c.id, at: w.start }); },
+        }, w.text))),
+        h("div", { class: "buttons" },
+          h("button", { title: "Ctrl+B", onclick: () => void edit({ do: "split", id: c.id, at: now() }) }, "Split at playhead"),
+          h("button", { title: "Ctrl+M", onclick: () => void edit({ do: "merge", id: c.id }) }, "Merge with next"),
+          remove)),
+    ];
   }
 
   function render() {
@@ -83,6 +101,10 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     const key = e.key.toLowerCase();
     if (e.ctrlKey && key === "z") void run("step", { redo: e.shiftKey });
     else if (e.ctrlKey && key === "y") void run("step", { redo: true });
+    else if (e.ctrlKey && key === "b" && chosen().length === 1) void edit({ do: "split", id: chosen()[0].id, at: now() });
+    else if (e.ctrlKey && key === "m" && chosen().length === 1) void edit({ do: "merge", id: chosen()[0].id });
+    else if (e.ctrlKey && key === "a") { view.captions.forEach((c) => selected.add(c.id)); render(); }
+    else if ((key === "delete" || key === "backspace") && selected.size) void edit({ do: "delete", ids: [...selected] });
     else return false;
     return true;
   }

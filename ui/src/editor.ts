@@ -15,11 +15,14 @@ interface Callbacks { onBack: () => void; onTranscribe: () => void; onExport: ()
 export function createEditor(video: Opened, first: View, player: Player, go: Callbacks) {
   let view = first;
   const selected = new Set<number>();
+  /** The word picked in the caption panel, for replace-all and the names list. */
+  let picked_word = "";
   const overlay = createOverlay(player, video.media.width, video.media.height);
   const timeline = createTimeline({
     duration: video.media.duration,
     onSeek: player.seekTo,
     onSelect: (id, additive) => {
+      picked_word = "";
       if (!additive) selected.clear();
       if (selected.has(id) && additive) selected.delete(id);
       else selected.add(id);
@@ -80,6 +83,39 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     }
   }
 
+  const flagged = () => view.captions.flatMap((c) => c.words.filter((w) => w.confidence < 0.5).map((w) => ({ caption: c.id, word: w })));
+  function jump(direction: 1 | -1) {
+    const all = flagged();
+    const here = now();
+    const next = direction > 0 ? all.find((f) => f.word.start > here + 0.01) ?? all[0] : [...all].reverse().find((f) => f.word.start < here - 0.01) ?? all[all.length - 1];
+    if (!next) return;
+    player.seekTo(next.word.start + 0.001);
+    selected.clear();
+    selected.add(next.caption);
+    picked_word = next.word.text;
+    tab = "caption";
+    render();
+  }
+  const count = h("span", { class: "muted mono" });
+  timeline.tools.append(
+    h("button", { class: "ghost", title: "Previous uncertain word ([)", onclick: () => jump(-1) }, "‹ Unsure"),
+    count,
+    h("button", { class: "ghost", title: "Next uncertain word (])", onclick: () => jump(1) }, "Unsure ›"));
+
+  function wordTools(): Node | false {
+    if (!picked_word) return false;
+    const bare = picked_word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    const better = h("input", { type: "text", value: bare, "aria-label": "Correct spelling" });
+    return h("section", {},
+      h("h3", {}, `“${bare}”`),
+      better,
+      h("div", { class: "buttons" },
+        h("button", { onclick: () => { picked_word = better.value; void edit({ do: "replace_all", find: bare, with: better.value }); } }, "Replace everywhere"),
+        h("button", { onclick: () => void invoke("add_name", { name: better.value }).then(() => { added.textContent = `${better.value} added to the names list`; }, go.onError) }, "Add to names list")),
+      added);
+  }
+  const added = h("p", { class: "muted" });
+
   const chosen = (): Caption[] => view.captions.filter((c) => selected.has(c.id));
 
   /** Runs a command that changes the captions and shows the result. */
@@ -111,13 +147,14 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
         h("div", { class: "words" }, ...c.words.map((w, i) => h("button", {
           class: w.confidence < 0.5 ? "unsure" : "",
           title: i ? "Click to hear it; double-click to split before it" : "Click to hear it",
-          onclick: () => player.seekTo(w.start + 0.001),
+          onclick: () => { player.seekTo(w.start + 0.001); picked_word = w.text; added.textContent = ""; render(); },
           ondblclick: () => { if (i) void edit({ do: "split", id: c.id, at: w.start }); },
         }, w.text))),
         h("div", { class: "buttons" },
           h("button", { title: "Ctrl+B", onclick: () => void edit({ do: "split", id: c.id, at: now() }) }, "Split at playhead"),
           h("button", { title: "Ctrl+M", onclick: () => void edit({ do: "merge", id: c.id }) }, "Merge with next"),
           remove)),
+      ...[wordTools()].filter((n): n is Node => n !== false),
       h("section", {},
         h("h3", {}, "Wrong language?"),
         redoing ?? h("div", { class: "buttons" },
@@ -134,6 +171,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     redo.disabled = !view.can_redo;
     modeSelect.value = view.mode;
     timeline.setCaptions(view.captions, selected);
+    count.textContent = String(flagged().length);
     tabs.replaceChildren(...(["caption", "style"] as const).map((name) =>
       h("button", { class: tab === name ? "on" : "ghost", onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style")));
     const scroll = inspector.scrollTop;
@@ -207,6 +245,8 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     else if (e.ctrlKey && key === "m" && chosen().length === 1) void edit({ do: "merge", id: chosen()[0].id });
     else if (e.ctrlKey && key === "a") { view.captions.forEach((c) => selected.add(c.id)); render(); }
     else if ((key === "delete" || key === "backspace") && selected.size) void edit({ do: "delete", ids: [...selected] });
+    else if (!e.ctrlKey && key === "]") jump(1);
+    else if (!e.ctrlKey && key === "[") jump(-1);
     else return false;
     return true;
   }

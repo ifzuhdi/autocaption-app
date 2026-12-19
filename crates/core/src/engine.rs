@@ -218,6 +218,8 @@ pub enum Edit {
     Add { at: f64, text: String },
     /// Change the look: of the whole video when `ids` is empty, else of those captions only.
     Style { ids: Vec<u32>, patch: Patch },
+    /// The longest line, in characters.
+    LineChars { chars: usize },
 }
 
 fn missing() -> AppError {
@@ -239,6 +241,10 @@ impl Document {
             }),
             Edit::Add { at, text } => self.add(*at, text),
             Edit::Style { ids, patch } => self.restyle(ids, patch),
+            Edit::LineChars { chars } => {
+                self.settings.line_chars = (*chars).clamp(8, 80);
+                Ok(())
+            }
         }
     }
 
@@ -302,6 +308,13 @@ impl Document {
         if !Style::accepts(patch) {
             return Err(AppError::new(ErrorKind::Internal, "That style value can't be used.", "Choose another value."));
         }
+        let mut patch = patch.clone();
+        for key in ["x", "y"] {
+            if let Some(value) = patch.get(key).and_then(|v| v.as_f64()) {
+                patch.insert(key.into(), value.clamp(0.0, 1.0).into());
+            }
+        }
+        let patch = &patch;
         if ids.is_empty() {
             self.style = self.style.with(patch);
             return Ok(());

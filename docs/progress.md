@@ -54,3 +54,4 @@ The tickets name no milestones, so these follow the build order in the engineeri
 
 **QA after M4 (tickets 10-18), 2026-12-19:** in the real app: fix text, drag an edge, merge, delete and undo; uppercase, size, box, highlight and a switch to Sentences. One defect found and fixed: the enlarged spoken word swallowed the space before it. Not checked by hand in the app: dragging the caption on the video, templates, single-caption style, split and add caption (all covered by engine tests only).
 
+- **#19** ([PR 47](https://github.com/ifzuhdi/autocaption-app/pull/47)). Language and model. Test: on the setup screen pick German or Indonesian, or Faster draft. Unsure: NOT verified on German or Indonesian speech (no Windows voice or clip for either), so please try one real video of each.

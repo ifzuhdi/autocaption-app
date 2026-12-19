@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { ask } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
 import { progressCard } from "./job";
 import type { Library, Mode, Opened, View } from "./types";
@@ -14,16 +15,29 @@ const MODES: [Mode, string, string][] = [
 /** Choose how captions should look like, then transcribe. */
 export function showSetup(video: Opened, done: Callbacks): HTMLElement {
   let mode: Mode = video.view?.mode ?? "three";
+  let language = "en";
+  let model = "accurate";
   const centre = h("div", { class: "center" });
   const screen = h("div", { class: "screen" },
     h("div", { class: "topbar" }, h("button", { class: "ghost", onclick: done.onBack }, "Back"), h("h1", {}, video.name)),
     centre);
 
+  const select = (label: string, options: [string, string][], change: (value: string) => void) =>
+    h("label", { class: "row" }, h("span", {}, label),
+      h("select", { "aria-label": label, onchange: (e: Event) => change((e.target as HTMLSelectElement).value) }, ...options.map(([value, name]) => h("option", { value }, name))));
+  const estimate = h("p", { class: "muted" });
+  const say = () => {
+    const rate = model === "accurate" ? 1.5 : 0.8;
+    estimate.textContent = `The ${model === "accurate" ? "accurate" : "draft"} model takes about ${Math.max(1, Math.round(video.media.duration * rate / 60))} min for this video.`;
+  };
+  say();
+
   async function start() {
+    if (video.view && !(await ask("Every caption, text fix, timing change and single-caption style for this video is replaced. The video's look and your templates are kept.", { title: "Transcribe again?", kind: "warning" }))) return;
     const job = progressCard("Preparing audio");
     centre.replaceChildren(job.element);
     try {
-      done.onDone(await invoke<View>("transcribe", { request: { language: "en", model: "accurate", names: [] }, mode }));
+      done.onDone(await invoke<View>("transcribe", { request: { language, model, names: [] }, mode }));
     } catch (e) {
       centre.replaceChildren(form);
       done.onError(e);
@@ -38,7 +52,9 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
       h("span", {}, h("b", { style: "font-weight:500;color:var(--text)" }, name), h("br"), hint),
       h("input", { type: "radio", name: "mode", value, checked: value === mode, onchange: () => { mode = value; } }))),
     video.view && h("p", { class: "muted" }, "Transcribing again replaces every caption and edit for this video."),
-    h("p", { class: "muted" }, `The accurate model takes about ${Math.max(1, Math.round(video.media.duration * 1.5 / 60))} min for this video.`),
+    select("Language", [["en", "English"], ["de", "German"], ["id", "Indonesian"], ["mixed", "Mixed"]], (v) => { language = v; }),
+    select("Model", [["accurate", "Accurate"], ["fast", "Faster draft"]], (v) => { model = v; say(); }),
+    estimate,
     h("button", { class: "primary", onclick: start }, "Transcribe"));
   centre.append(form);
   // The default template for this shape of video already says which mode you like.

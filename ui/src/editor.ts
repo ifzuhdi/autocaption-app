@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { h } from "./dom";
 import { createOverlay } from "./overlay";
+import { stylePanel } from "./style-panel";
 import type { Player } from "./player";
 import { createTimeline } from "./timeline";
 import type { Caption, Opened, View } from "./types";
@@ -31,7 +32,12 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
 
   const undo = h("button", { class: "ghost", title: "Ctrl+Z", onclick: () => run("step", { redo: false }) }, "Undo");
   const redo = h("button", { class: "ghost", title: "Ctrl+Y", onclick: () => run("step", { redo: true }) }, "Redo");
-  const inspector = h("aside", { class: "inspector" });
+  let tab: "caption" | "style" = "caption";
+  const body = h("div", {});
+  const tabs = h("div", { class: "tabs" });
+  const inspector = h("aside", { class: "inspector" }, tabs, body);
+  let fonts: string[] = [];
+  void invoke<string[]>("list_fonts").then((names) => { fonts = names; render(); }, go.onError);
 
   const chosen = (): Caption[] => view.captions.filter((c) => selected.has(c.id));
 
@@ -80,7 +86,15 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     undo.disabled = !view.can_undo;
     redo.disabled = !view.can_redo;
     timeline.setCaptions(view.captions, selected);
-    inspector.replaceChildren(...captionPanel());
+    tabs.replaceChildren(...(["caption", "style"] as const).map((name) =>
+      h("button", { class: tab === name ? "on" : "ghost", onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style")));
+    const scroll = inspector.scrollTop;
+    body.replaceChildren(...(tab === "caption" ? captionPanel() : stylePanel({
+      style: view.style,
+      fonts,
+      change: (patch) => void edit({ do: "style", ids: [], patch }),
+    })));
+    inspector.scrollTop = scroll;
   }
 
   const element = h("div", { class: "screen" },

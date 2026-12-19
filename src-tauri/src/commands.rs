@@ -4,7 +4,7 @@ use autocaption_core::error::{AppError, ErrorKind, Result};
 use autocaption_core::media::{probe, MediaInfo};
 use autocaption_core::render::Renderer;
 use autocaption_core::style::Style;
-use autocaption_core::ass;
+use autocaption_core::{ass, fonts};
 use autocaption_core::export::{self, Preset};
 use autocaption_core::project::{self, Project, Recent, RecentVideo};
 use serde::Serialize;
@@ -32,7 +32,7 @@ pub struct Session {
 impl Session {
     fn document(&self) -> Option<String> {
         let doc = &self.project.history.as_ref()?.present;
-        Some(ass::build(&doc.timeline(), &Style::default(), self.media.width, self.media.height, doc.settings.mode))
+        Some(ass::build(&doc.timeline(), &doc.style, self.media.width, self.media.height, doc.settings.mode))
     }
 }
 
@@ -63,12 +63,16 @@ fn no_video() -> AppError {
 pub struct View {
     captions: Vec<Shown>,
     mode: Mode,
+    style: Style,
+    line_chars: usize,
+    pause_threshold: f64,
     can_undo: bool,
     can_redo: bool,
 }
 
 fn view(history: &History) -> View {
-    View { captions: history.present.timeline(), mode: history.present.settings.mode, can_undo: history.can_undo(), can_redo: history.can_redo() }
+    let d = &history.present;
+    View { captions: d.timeline(), mode: d.settings.mode, style: d.style.clone(), line_chars: d.settings.line_chars, pause_threshold: d.settings.pause_threshold, can_undo: history.can_undo(), can_redo: history.can_redo() }
 }
 
 #[derive(Serialize)]
@@ -245,4 +249,9 @@ pub fn step(state: State<AppState>, redo: bool) -> Result<View> {
         if redo { history.redo() } else { history.undo() };
         Ok(())
     })
+}
+
+#[tauri::command]
+pub async fn list_fonts() -> Vec<String> {
+    fonts::families()
 }

@@ -1,4 +1,4 @@
-use autocaption_core::engine::{Document, History, Mode, Settings, Shown};
+use autocaption_core::engine::{Document, Edit, History, Mode, Settings, Shown};
 use autocaption_core::transcribe::{self, Request};
 use autocaption_core::error::{AppError, ErrorKind, Result};
 use autocaption_core::media::{probe, MediaInfo};
@@ -227,4 +227,22 @@ pub async fn export_video(app: tauri::AppHandle, output: PathBuf, preset: Preset
     .await;
     state.end_job();
     done.map_err(|_| AppError::new(ErrorKind::Export, "The export stopped unexpectedly.", "Try again."))?
+}
+
+fn history(session: &mut Session) -> Result<&mut History> {
+    session.project.history.as_mut().ok_or_else(|| AppError::new(ErrorKind::Internal, "There are no captions yet.", "Transcribe the video first."))
+}
+
+#[tauri::command]
+pub fn edit(state: State<AppState>, edit: Edit) -> Result<View> {
+    change(&state, |session| history(session)?.apply(edit))
+}
+
+#[tauri::command]
+pub fn step(state: State<AppState>, redo: bool) -> Result<View> {
+    change(&state, |session| {
+        let history = history(session)?;
+        if redo { history.redo() } else { history.undo() };
+        Ok(())
+    })
 }

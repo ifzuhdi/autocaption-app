@@ -1,0 +1,77 @@
+import "@fontsource/geist-sans/400.css";
+import "@fontsource/geist-sans/500.css";
+import "@fontsource/geist-mono/400.css";
+import "./styles.css";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { open } from "@tauri-apps/plugin-dialog";
+import { h } from "./dom";
+import { createPlayer, type Player } from "./player";
+
+interface Media { width: number; height: number; vertical: boolean; fps: string; duration: number }
+interface Opened { path: string; name: string; media: Media }
+interface AppError { message: string; action: string }
+
+const root = document.getElementById("app")!;
+let player: Player | null = null;
+let drop: HTMLElement | null = null;
+
+const rate = (f: string) => { const [n, d] = f.split("/").map(Number); return n / (d || 1) || 25; };
+
+function banner(error: unknown) {
+  const e = (typeof error === "object" && error && "message" in error ? error : { message: String(error), action: "" }) as AppError;
+  document.querySelector(".banner")?.remove();
+  const el = h("div", { class: "banner", role: "alert" }, h("b", {}, e.message), h("span", {}, e.action), h("span", { class: "spacer" }),
+    h("button", { class: "ghost", onclick: () => el.remove() }, "Dismiss"));
+  (root.firstElementChild ?? root).prepend(el);
+}
+
+async function openPath(path: string) {
+  try {
+    showEditor(await invoke<Opened>("open_video", { path }));
+  } catch (e) {
+    banner(e);
+  }
+}
+
+async function pickVideo() {
+  const path = await open({ multiple: false, filters: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm", "m4v", "mxf", "avi"] }] });
+  if (typeof path === "string") await openPath(path);
+}
+
+function showStart() {
+  player?.destroy();
+  player = null;
+  drop = h("div", { class: "drop" },
+    h("h2", {}, "Drop your finished video here"),
+    h("p", { class: "muted" }, "An export from DaVinci Resolve. Nothing leaves this laptop."),
+    h("button", { class: "primary", onclick: pickVideo }, "Choose a video"));
+  root.replaceChildren(h("div", { class: "screen" }, h("div", { class: "center" }, drop)));
+}
+
+function showEditor(video: Opened) {
+  player?.destroy();
+  drop = null;
+  player = createPlayer(convertFileSrc(video.path), rate(video.media.fps));
+  root.replaceChildren(h("div", { class: "screen" },
+    h("div", { class: "topbar" },
+      h("button", { class: "ghost", onclick: showStart }, "Back"),
+      h("h1", {}, video.name),
+      h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
+      h("span", { class: "muted" }, video.media.vertical ? "Vertical" : "Horizontal")),
+    h("div", { class: "stage", style: "flex:1" }, player.frame, player.transport)));
+}
+
+window.addEventListener("keydown", (e) => {
+  const target = e.target as HTMLElement;
+  if (!player || e.ctrlKey || e.metaKey || e.altKey || target.matches("textarea, select, input:not([type=range])")) return;
+  if (e.key === " " && target.matches("button")) return;
+  if (player.onKey(e.key.length === 1 ? e.key.toLowerCase() : e.key)) e.preventDefault();
+});
+
+void getCurrentWebview().onDragDropEvent(({ payload }) => {
+  drop?.classList.toggle("over", payload.type === "over" || payload.type === "enter");
+  if (payload.type === "drop" && payload.paths[0]) void openPath(payload.paths[0]);
+});
+
+showStart();

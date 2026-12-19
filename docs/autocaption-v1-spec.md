@@ -191,7 +191,7 @@ The interface is tested manually against a checklist of the user stories rather 
 
 ## Further Notes
 
-- Target hardware: ASUS Zenbook Space Edition, 12th-gen Intel Core i7, 16 GB RAM, Intel Iris Xe, no NVIDIA GPU. Transcription time with the accurate model is not measured yet. It may be well over the video's length, which the user accepts in exchange for accuracy.
+- Target hardware: ASUS Zenbook Space Edition, 12th-gen Intel Core i7, 16 GB RAM, Intel Iris Xe, no NVIDIA GPU. Measured on this laptop, the accurate model takes about 1.5 times the video's length (see [proofs/model-accuracy.md](proofs/model-accuracy.md)), which the user accepts in exchange for accuracy.
 - Expected total size is about 4 GB: a small installer plus the models folder, because Windows installer formats are unreliable above about 2 GB.
 - Engineering review: [`autocaption-v1-eng-review.md`](autocaption-v1-eng-review.md).
 - Building on the laptop needs Rust, Node.js, Microsoft C++ build tools, Python and FFmpeg. Node.js and Python 3.10 are already installed; the rest has not been set up. Nothing is installed or built until the user says so.

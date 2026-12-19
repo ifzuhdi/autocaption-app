@@ -96,7 +96,13 @@ pub fn build(captions: &[Shown], look: &Style, width: u32, height: u32, mode: Mo
         for (row, indexes) in c.line_words.iter().enumerate() {
             let words: Vec<&ShownWord> = indexes.iter().map(|i| &c.words[*i]).collect();
             let texts: Vec<String> = words.iter().map(|w| clean(&w.text, s.uppercase)).collect();
-            let plain = texts.join(" ");
+            // An enlarged word grows on both sides, so it gets extra hard spaces around it. They
+            // are plain characters in every layer: a spacing command would split the box.
+            let longest = texts.iter().map(|t| t.chars().count()).max().unwrap_or(0) as f64;
+            let grows = if highlighting { (s.highlight_scale / 100.0 - 1.0).max(0.0) } else { 0.0 };
+            let extra = if grows > 0.0 { (grows * longest * 0.33 / 0.28).round().max(1.0) as usize } else { 0 };
+            let space = format!(" {}", "\\h".repeat(extra));
+            let plain = texts.join(&space);
             let x = s.x * f64::from(width);
             let y = s.y * f64::from(height) - (lines - 1 - row) as f64 * size * LINE;
             if s.box_on {
@@ -117,7 +123,7 @@ pub fn build(captions: &[Shown], look: &Style, width: u32, height: u32, mode: Mo
                         // Two copies on the same centre: one without the word, one with only
                         // the word, larger. The line never moves.
                         let rest: Vec<String> = texts.iter().enumerate().map(|(i, t)| if i == at { format!("{{\\alpha&HFF&}}{t}{{\\alpha&H00&}}") } else { t.clone() }).collect();
-                        sheet.event(2, a, b, &format!("T{id}"), &tags, &rest.join(" "));
+                        sheet.event(2, a, b, &format!("T{id}"), &tags, &rest.join(&space));
                         let scale = s.highlight_scale;
                         let only: Vec<String> = texts
                             .iter()
@@ -128,7 +134,7 @@ pub fn build(captions: &[Shown], look: &Style, width: u32, height: u32, mode: Mo
                                 t.clone()
                             })
                             .collect();
-                        sheet.event(3, a, b, &format!("T{id}"), &format!("{tags}\\alpha&HFF&"), &only.join(" "));
+                        sheet.event(3, a, b, &format!("T{id}"), &format!("{tags}\\alpha&HFF&"), &only.join(&space));
                     }
                 }
             }

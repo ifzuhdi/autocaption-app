@@ -51,3 +51,6 @@ The tickets name no milestones, so these follow the build order in the engineeri
 - **#16** ([PR 43](https://github.com/ifzuhdi/autocaption-app/pull/43)). Templates. Test: Style tab, save the look, set it as default, open another video of the same shape. Unsure: applying a template with a different mode switches mode once ticket 18 lands.
 - **#17** ([PR 44](https://github.com/ifzuhdi/autocaption-app/pull/44)). Single caption style. Test: select a caption, Style tab, tick Selected captions only; a blue dot marks it; Reset. Unsure: nothing.
 - **#18** ([PR 45](https://github.com/ifzuhdi/autocaption-app/pull/45)). Mode switch. Test: change the mode in the top bar; with hand edits you get a warning first. A template with another mode does the same.
+
+**QA after M4 (tickets 10-18), 2026-12-19:** in the real app: fix text, drag an edge, merge, delete and undo; uppercase, size, box, highlight and a switch to Sentences. One defect found and fixed: the enlarged spoken word swallowed the space before it. Not checked by hand in the app: dragging the caption on the video, templates, single-caption style, split and add caption (all covered by engine tests only).
+

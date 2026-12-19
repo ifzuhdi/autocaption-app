@@ -1,0 +1,33 @@
+# Rust / Tauri
+target/
+
+# Node
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Speech models
+models/
+
+# Videos (small test clips are allowed under tests/fixtures)
+*.mp4
+*.mov
+*.mkv
+!tests/fixtures/**/*.mp4
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# Logs, OS and editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

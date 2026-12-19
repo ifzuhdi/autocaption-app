@@ -3,6 +3,8 @@ import json
 import os
 import re
 import subprocess
+
+import pytest
 import sys
 import wave
 
@@ -46,3 +48,16 @@ def test_english_speech_gives_timed_words():
 
 def test_silence_invents_no_words():
     assert run("silence.wav")[-1] == {"type": "result", "words": []}
+
+
+@pytest.mark.parametrize("language", ["de", "id"])
+def test_the_word_timing_model_for_each_language_loads(language):
+    out = subprocess.run([sys.executable, SCRIPT, "--audio", os.path.join(HERE, "fixtures", "english.wav"), "--model", "fast", "--language", language], capture_output=True, text=True, encoding="utf-8")
+    events = [json.loads(line) for line in out.stdout.splitlines()]
+    assert events[-1]["type"] == "result" and events[-1]["words"], out.stderr
+    assert "no alignment model" not in out.stderr and "alignment failed" not in out.stderr, out.stderr
+
+
+def test_mixed_takes_english_speech_as_english():
+    words = run("english.wav", "--language", "mixed")[-1]["words"]
+    assert words and {w["language"] for w in words} == {"en"}

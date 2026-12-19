@@ -60,3 +60,6 @@ The tickets name no milestones, so these follow the build order in the engineeri
 - **#22** ([PR 50](https://github.com/ifzuhdi/autocaption-app/pull/50)). Proofreading. Test: use Unsure ‹ › (or [ and ]) to jump, click a word chip, Replace everywhere or Add to names list. Unsure: the 0.5 confidence line for flagging is my choice.
 - **#23** ([PR 51](https://github.com/ifzuhdi/autocaption-app/pull/51)). Preview copy. Test: open an HEVC or 4K export; it prepares a preview once, and export still uses the original. Unsure: checked with a small HEVC file, not a real 4K export.
 - **#24** ([PR 52](https://github.com/ifzuhdi/autocaption-app/pull/52)). Presets. Test: Export, choose YouTube or Instagram; the choice is remembered. Unsure: YouTube bitrates are from Google's help page; Instagram publishes no official bitrate or length, so 10 Mbps and the 15 minute warning are from third-party guides.
+
+**QA after M5 (tickets 19-24), 2026-12-19:** in the real app: jump to an uncertain word, replace everywhere and undo, transcribe one caption again, export with the Instagram preset. An HEVC file opened through a preview copy. No new defects. Not checked: German, Indonesian or Mixed speech; a real 4K export; names typed into the setup screen by hand.
+

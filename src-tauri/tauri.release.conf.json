@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "resources": {
+      "../release/stage/ffmpeg/": "ffmpeg/",
+      "../release/stage/sidecar/": "sidecar/"
+    },
+    "windows": { "nsis": { "installerHooks": "installer.nsh" } }
+  }
+}

@@ -32,3 +32,4 @@ Thumbs.db
 .vscode/
 .idea/
 src-tauri/gen/
+release/

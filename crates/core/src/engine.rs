@@ -64,6 +64,9 @@ pub struct Caption {
     /// This caption's own changes to the look.
     #[serde(default)]
     pub style: Option<Patch>,
+    /// Written by the owner rather than heard; kept when the mode changes.
+    #[serde(default)]
+    pub added: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -135,7 +138,7 @@ impl Document {
         };
         groups
             .into_iter()
-            .map(|words| Caption { id: self.id(), words, manual_start: None, manual_end: None, shift: 0.0, style: None })
+            .map(|words| Caption { id: self.id(), words, manual_start: None, manual_end: None, shift: 0.0, style: None, added: false })
             .collect()
     }
 
@@ -203,6 +206,13 @@ pub enum Edit {
     Trim { id: u32, start: Option<f64>, end: Option<f64> },
     /// Drag the whole caption to a new start.
     Move { id: u32, start: f64 },
+    /// Cut a caption before the first word spoken at or after `at`.
+    Split { id: u32, at: f64 },
+    /// Join a caption with the next one.
+    Merge { id: u32 },
+    Delete { ids: Vec<u32> },
+    /// Caption something the model missed.
+    Add { at: f64, text: String },
 }
 
 fn missing() -> AppError {
@@ -215,6 +225,14 @@ impl Document {
             Edit::SetText { id, text } => self.set_text(*id, text),
             Edit::Trim { id, start, end } => self.trim(*id, *start, *end),
             Edit::Move { id, start } => self.move_to(*id, *start),
+            Edit::Split { id, at } => self.split(*id, *at),
+            Edit::Merge { id } => self.merge(*id),
+            Edit::Delete { ids } => ids.iter().try_for_each(|id| {
+                let at = self.index(*id)?;
+                self.delete_caption(at);
+                Ok(())
+            }),
+            Edit::Add { at, text } => self.add(*at, text),
         }
     }
 
@@ -271,6 +289,74 @@ impl Document {
         caption.shift += start - shown.start;
         caption.manual_start = Some(start);
         caption.manual_end = Some(start + length);
+        Ok(())
+    }
+
+    fn split(&mut self, id: u32, time: f64) -> Result<()> {
+        let at = self.index(id)?;
+        let original = self.captions[at].clone();
+        let k = original.words.iter().position(|w| self.word(*w).start + original.shift >= time - EPS).unwrap_or(original.words.len());
+        let k = k.max(1);
+        if k >= original.words.len() {
+            return Err(AppError::new(ErrorKind::Internal, "There's no word to split off there.", "Move the playhead between two words of the caption."));
+        }
+        let second = Caption { id: self.id(), words: original.words[k..].to_vec(), manual_start: None, ..original.clone() };
+        let first = &mut self.captions[at];
+        first.words.truncate(k);
+        first.manual_end = None;
+        self.captions.insert(at + 1, second);
+        Ok(())
+    }
+
+    fn merge(&mut self, id: u32) -> Result<()> {
+        let track = self.timeline();
+        let here = track.iter().position(|c| c.id == id).ok_or_else(missing)?;
+        let next = track.get(here + 1).ok_or_else(|| AppError::new(ErrorKind::Internal, "There's no caption after this one.", "Select an earlier caption."))?;
+        let second = self.captions.remove(self.index(next.id)?);
+        let at = self.index(id)?;
+        // The joined caption moves as one, so the second half's own move goes into its words.
+        let offset = second.shift - self.captions[at].shift;
+        for word in &second.words {
+            let w = self.word_mut(*word);
+            w.start += offset;
+            w.end += offset;
+        }
+        let first = &mut self.captions[at];
+        first.words.extend(second.words);
+        first.manual_end = second.manual_end;
+        first.added |= second.added;
+        Ok(())
+    }
+
+    fn add(&mut self, at: f64, text: &str) -> Result<()> {
+        let new: Vec<&str> = text.split_whitespace().collect();
+        if new.is_empty() {
+            return Ok(());
+        }
+        let track = self.timeline();
+        // Start after any speech (or hand-set caption) already under the playhead.
+        let start = track.iter().filter(|c| c.start <= at + EPS).fold(at.max(0.0), |start, c| {
+            let manual_end = self.captions.iter().find(|x| x.id == c.id).and_then(|x| x.manual_end);
+            start.max(manual_end.unwrap_or(c.speech_end))
+        });
+        let limit = track.iter().map(|c| c.start).filter(|s| *s > at).fold(self.settings.duration, f64::min);
+        let end = (start + 2.0).min(limit);
+        if end - start < 0.2 {
+            return Err(AppError::new(ErrorKind::Internal, "There's no room for a caption here.", "Move the playhead into a pause, or shorten the next caption."));
+        }
+        let total: usize = new.iter().map(|t| t.chars().count()).sum();
+        let mut from = start;
+        let mut ids = Vec::new();
+        for text in new {
+            let to = from + (end - start) * text.chars().count() as f64 / total as f64;
+            let word = Word { id: self.id(), ..Word::new(text, from, to) };
+            ids.push(word.id);
+            self.words.push(word);
+            from = to;
+        }
+        self.words.sort_by(|a, b| a.start.total_cmp(&b.start));
+        let caption = Caption { id: self.id(), words: ids, manual_start: Some(start), manual_end: None, shift: 0.0, style: None, added: true };
+        self.captions.push(caption);
         Ok(())
     }
 

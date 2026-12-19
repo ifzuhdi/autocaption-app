@@ -2,6 +2,7 @@
 //! out. Pure and deterministic: no files, video or clock.
 use crate::error::{AppError, ErrorKind, Result};
 use crate::style::{Patch, Style};
+use crate::templates::Template;
 use serde::{Deserialize, Serialize};
 
 /// The smallest blank the pause rule may leave between two captions, in seconds.
@@ -220,6 +221,10 @@ pub enum Edit {
     Style { ids: Vec<u32>, patch: Patch },
     /// The longest line, in characters.
     LineChars { chars: usize },
+    /// How long a pause may be before the caption clears.
+    Pause { seconds: f64 },
+    /// Use a saved look. Captions styled on their own keep their changes.
+    Template { template: Template },
 }
 
 fn missing() -> AppError {
@@ -241,6 +246,18 @@ impl Document {
             }),
             Edit::Add { at, text } => self.add(*at, text),
             Edit::Style { ids, patch } => self.restyle(ids, patch),
+            Edit::Pause { seconds } => {
+                self.settings.pause_threshold = seconds.clamp(0.0, 30.0);
+                Ok(())
+            }
+            Edit::Template { template } => {
+                self.style = template.style.clone();
+                self.settings.line_chars = template.line_chars;
+                self.settings.pause_threshold = template.pause_threshold;
+                // A different mode regroups the words; see `set_mode`.
+                self.set_mode(template.mode);
+                Ok(())
+            }
             Edit::LineChars { chars } => {
                 self.settings.line_chars = (*chars).clamp(8, 80);
                 Ok(())
@@ -324,6 +341,10 @@ impl Document {
             self.captions[at].style.get_or_insert_with(Patch::new).extend(patch.clone());
         }
         Ok(())
+    }
+
+    pub fn set_mode(&mut self, mode: Mode) {
+        self.settings.mode = mode;
     }
 
     fn split(&mut self, id: u32, time: f64) -> Result<()> {

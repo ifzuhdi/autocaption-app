@@ -48,3 +48,4 @@ The tickets name no milestones, so these follow the build order in the engineeri
 - **#13** ([PR 40](https://github.com/ifzuhdi/autocaption-app/pull/40)). Text style. Test: open the Style tab; change font, size, colours, outline, shadow, box, uppercase. Unsure: nothing.
 - **#14** ([PR 41](https://github.com/ifzuhdi/autocaption-app/pull/41)). Position and width. Test: drag the caption on the video, use Top/Middle/Bottom, change line width. Unsure: nothing.
 - **#15** ([PR 42](https://github.com/ifzuhdi/autocaption-app/pull/42)). Animations and highlight. Test: Style tab, Motion and Spoken word. Unsure: the larger word is drawn on a second layer so the line stays still; at large sizes it can touch its neighbours.
+- **#16** ([PR 43](https://github.com/ifzuhdi/autocaption-app/pull/43)). Templates. Test: Style tab, save the look, set it as default, open another video of the same shape. Unsure: applying a template with a different mode switches mode once ticket 18 lands.

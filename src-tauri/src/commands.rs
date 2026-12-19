@@ -5,6 +5,7 @@ use autocaption_core::media::{probe, MediaInfo};
 use autocaption_core::render::Renderer;
 use autocaption_core::style::Style;
 use autocaption_core::{ass, fonts};
+use autocaption_core::templates::{Template, Templates};
 use autocaption_core::export::{self, Preset};
 use autocaption_core::project::{self, Project, Recent, RecentVideo};
 use serde::Serialize;
@@ -156,7 +157,12 @@ pub async fn transcribe(app: tauri::AppHandle, request: Request, mode: Mode) -> 
         if session.video != video {
             return Err(transcribe::cancelled());
         }
-        session.project.history = Some(History::new(Document::new(words, default_settings(&media, mode))));
+        let mut document = Document::new(words, default_settings(&media, mode));
+        // The default template for this shape of video gives the look; the chosen mode stays.
+        if let Some(template) = templates(&app)?.default_for(media.vertical) {
+            document.apply(&Edit::Template { template: Template { mode, ..template.clone() } })?;
+        }
+        session.project.history = Some(History::new(document));
         Ok(())
     })
 }
@@ -254,4 +260,41 @@ pub fn step(state: State<AppState>, redo: bool) -> Result<View> {
 #[tauri::command]
 pub async fn list_fonts() -> Vec<String> {
     fonts::families()
+}
+
+fn templates(app: &tauri::AppHandle) -> Result<Templates> {
+    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart Autocaption."))?;
+    Ok(Templates::load(&dir.join("templates.json")))
+}
+
+/// One change to the template library.
+#[derive(serde::Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum TemplateChange {
+    List,
+    /// Save the open project's look under a name, adding or updating.
+    Save { name: String },
+    Duplicate { name: String },
+    Rename { name: String, to: String },
+    Delete { name: String },
+    Default { name: String, vertical: bool },
+}
+
+#[tauri::command]
+pub fn template_library(app: tauri::AppHandle, state: State<AppState>, change: TemplateChange) -> Result<Templates> {
+    let mut library = templates(&app)?;
+    match change {
+        TemplateChange::List => {}
+        TemplateChange::Save { name } => {
+            let guard = state.lock();
+            let history = guard.as_ref().and_then(|s| s.project.history.as_ref()).ok_or_else(no_video)?;
+            let d = &history.present;
+            library.save(Template { name, style: d.style.clone(), mode: d.settings.mode, pause_threshold: d.settings.pause_threshold, line_chars: d.settings.line_chars })?;
+        }
+        TemplateChange::Duplicate { name } => library.duplicate(&name)?,
+        TemplateChange::Rename { name, to } => library.rename(&name, &to)?,
+        TemplateChange::Delete { name } => library.delete(&name)?,
+        TemplateChange::Default { name, vertical } => library.set_default(vertical, &name)?,
+    }
+    Ok(library)
 }

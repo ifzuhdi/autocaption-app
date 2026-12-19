@@ -53,12 +53,22 @@ fn applying_a_template_keeps_single_caption_changes() {
     let mut h = History::new(doc("one. two.", Mode::Three));
     let second = h.present.timeline()[1].id;
     h.apply(Edit::Style { ids: vec![second], patch: serde_json::json!({"color": "#FF0000"}).as_object().unwrap().clone() }).unwrap();
-    h.apply(Edit::Template { template: look("Georgia") }).unwrap();
+    h.apply(Edit::Template { template: Template { mode: Mode::Three, ..look("Georgia") } }).unwrap();
     let d = &h.present;
-    assert_eq!((d.style.font.as_str(), d.settings.pause_threshold, d.settings.line_chars, d.settings.mode), ("Georgia", 2.0, 30, Mode::Word));
+    assert_eq!((d.style.font.as_str(), d.settings.pause_threshold, d.settings.line_chars), ("Georgia", 2.0, 30));
     let shown = d.timeline();
     let own = d.style.with(shown[1].style.as_ref().unwrap());
     assert_eq!((own.font.as_str(), own.color.as_str()), ("Georgia", "#FF0000"));
+}
+
+#[test]
+fn a_template_with_another_mode_switches_mode_and_resets_single_styling() {
+    let mut h = History::new(doc("one two.", Mode::Three));
+    let first = h.present.timeline()[0].id;
+    h.apply(Edit::Style { ids: vec![first], patch: serde_json::json!({"color": "#FF0000"}).as_object().unwrap().clone() }).unwrap();
+    h.apply(Edit::Template { template: look("Georgia") }).unwrap();
+    assert_eq!(h.present.settings.mode, Mode::Word);
+    assert!(h.present.timeline().iter().all(|c| c.style.is_none()));
 }
 
 #[test]

@@ -5,10 +5,12 @@ export interface StyleOptions {
   style: Style;
   fonts: string[];
   change: (patch: Partial<Style>) => void;
+  lineChars: number;
+  changeLineChars: (chars: number) => void;
 }
 
 /** Builds the Style tab from the current values; every change is sent as a small patch. */
-export function stylePanel({ style, fonts, change }: StyleOptions): Node[] {
+export function stylePanel({ style, fonts, change, lineChars, changeLineChars }: StyleOptions): Node[] {
   const row = (label: string, input: HTMLElement) => h("label", { class: "row" }, h("span", {}, label), input);
   const number = (label: string, key: keyof Style, min: number, max: number) =>
     row(label, h("input", { type: "number", min: String(min), max: String(max), value: String(style[key]), onchange: (e: Event) => {
@@ -28,6 +30,14 @@ export function stylePanel({ style, fonts, change }: StyleOptions): Node[] {
     section("Text", row("Font", font), number("Size", "size", 16, 300), toggle("Bold", "bold"), toggle("Uppercase", "uppercase"), colour("Colour", "color")),
     section("Outline", colour("Colour", "outline_color"), number("Thickness", "outline", 0, 30)),
     section("Shadow", colour("Colour", "shadow_color"), number("Distance", "shadow_distance", 0, 40), number("Softness", "shadow_blur", 0, 30)),
+    section("Position",
+      h("div", { class: "buttons" }, ...([["Top", 0.16], ["Middle", 0.55], ["Bottom", 0.82]] as const).map(([name, y]) =>
+        h("button", { class: Math.abs(style.y - y) < 0.001 ? "on" : "", onclick: () => change({ x: 0.5, y }) }, name))),
+      row("Line width (letters)", h("input", { type: "number", min: "8", max: "80", value: String(lineChars), onchange: (e: Event) => {
+        const value = (e.target as HTMLInputElement).valueAsNumber;
+        if (Number.isFinite(value)) changeLineChars(Math.round(value));
+      } })),
+      h("p", { class: "muted" }, "You can also drag the caption on the video.")),
     section("Box", toggle("Show a box", "box_on"), colour("Colour", "box_color"), number("Opacity %", "box_opacity", 0, 100)),
   ];
 }

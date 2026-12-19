@@ -1,5 +1,6 @@
 //! The caption engine: a word-timed transcript and settings go in, the caption track comes
 //! out. Pure and deterministic: no files, video or clock.
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 
 /// The smallest blank the pause rule may leave between two captions, in seconds.
@@ -182,6 +183,65 @@ impl Document {
                 }
             })
             .collect()
+    }
+}
+
+/// The track with its undo and redo steps.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct History {
+    pub present: Document,
+    undo: Vec<Document>,
+    redo: Vec<Document>,
+}
+
+/// How many steps back are kept.
+const HISTORY: usize = 100;
+
+impl History {
+    pub fn new(present: Document) -> Self {
+        Self { present, undo: Vec::new(), redo: Vec::new() }
+    }
+
+    /// Applies one edit as one undo step. A failed or empty edit changes nothing.
+    pub fn change(&mut self, edit: impl FnOnce(&mut Document) -> Result<()>) -> Result<()> {
+        let mut next = self.present.clone();
+        edit(&mut next)?;
+        if next != self.present {
+            self.undo.push(std::mem::replace(&mut self.present, next));
+            if self.undo.len() > HISTORY {
+                self.undo.remove(0);
+            }
+            self.redo.clear();
+        }
+        Ok(())
+    }
+
+    pub fn undo(&mut self) -> bool {
+        match self.undo.pop() {
+            Some(previous) => {
+                self.redo.push(std::mem::replace(&mut self.present, previous));
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn redo(&mut self) -> bool {
+        match self.redo.pop() {
+            Some(next) => {
+                self.undo.push(std::mem::replace(&mut self.present, next));
+                true
+            }
+            None => false,
+        }
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
     }
 }
 

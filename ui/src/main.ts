@@ -8,7 +8,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
 import { createPlayer, type Player } from "./player";
 import { createTimeline } from "./timeline";
-import type { Opened, View } from "./types";
+import type { Opened, Recent, View } from "./types";
 
 interface AppError { message: string; action: string }
 
@@ -46,14 +46,23 @@ function showStart() {
     h("h2", {}, "Drop your finished video here"),
     h("p", { class: "muted" }, "An export from DaVinci Resolve. Nothing leaves this laptop."),
     h("button", { class: "primary", onclick: pickVideo }, "Choose a video"));
-  root.replaceChildren(h("div", { class: "screen" }, h("div", { class: "center" }, drop)));
+  const recent = h("div", { class: "list" });
+  root.replaceChildren(h("div", { class: "screen" }, h("div", { class: "center" }, drop, recent)));
+  void invoke<Recent[]>("recent_videos").then((videos) => {
+    if (!videos.length) return;
+    recent.append(h("p", { class: "muted" }, "Recent videos"), ...videos.slice(0, 6).map((v) =>
+      h("button", {
+        title: v.path,
+        onclick: () => v.exists ? void openPath(v.path) : banner({ message: `${v.name} isn't where it was.`, action: "Find it again with Choose a video." }),
+      }, h("span", {}, v.name), h("span", { class: "muted" }, v.exists ? "" : "Moved or deleted"))));
+  }, banner);
 }
 
 async function showEditor(video: Opened) {
   player?.destroy();
   drop = null;
   const p = (player = createPlayer(convertFileSrc(video.path), rate(video.media.fps)));
-  let view = await invoke<View>("load_sample");
+  let view = video.view ?? (await invoke<View>("load_sample"));
   const selected = new Set<number>();
   const timeline = createTimeline({
     duration: video.media.duration,

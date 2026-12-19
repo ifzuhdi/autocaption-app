@@ -5,7 +5,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(commands::AppState::default())
-        .invoke_handler(tauri::generate_handler![commands::open_video, commands::load_sample])
+        .invoke_handler(tauri::generate_handler![commands::open_video, commands::recent_videos, commands::load_sample])
         .run(tauri::generate_context!())
         .expect("Autocaption could not start");
 }

@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #131315; --panel: #1a1a1d; --raised: #222226; --line: rgba(237,237,237,.09);
   --text: #ededed; --text-2: #a1a1a6; --text-3: #8e8e94;
   --accent: #f2d04b; --unsure: #ffab80; --override: #8cc7ff; --danger: #ff8a80;

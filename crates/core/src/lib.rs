@@ -7,3 +7,4 @@ pub mod ass;
 pub mod render;
 pub mod style;
 pub mod transcribe;
+pub mod export;

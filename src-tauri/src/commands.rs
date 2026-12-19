@@ -5,6 +5,7 @@ use autocaption_core::media::{probe, MediaInfo};
 use autocaption_core::render::Renderer;
 use autocaption_core::style::Style;
 use autocaption_core::ass;
+use autocaption_core::export::{self, Preset};
 use autocaption_core::project::{self, Project, Recent, RecentVideo};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -190,4 +191,40 @@ pub fn render_frame(state: State<AppState>, time: f64, force: bool) -> Result<ta
         bytes.extend(pixels);
     }
     Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[derive(Serialize)]
+pub struct ExportInfo {
+    output: PathBuf,
+    exists: bool,
+    warnings: Vec<String>,
+}
+
+#[tauri::command]
+pub fn export_info(state: State<AppState>, output: Option<PathBuf>) -> Result<ExportInfo> {
+    let guard = state.lock();
+    let session = guard.as_ref().ok_or_else(no_video)?;
+    let output = output.unwrap_or_else(|| export::default_output(&session.video, "mp4"));
+    Ok(ExportInfo { exists: output.exists(), warnings: export::warnings(&session.media), output })
+}
+
+#[tauri::command]
+pub async fn export_video(app: tauri::AppHandle, output: PathBuf, preset: Preset, overwrite: bool) -> Result<()> {
+    let state = app.state::<AppState>();
+    let job = {
+        let guard = state.lock();
+        let session = guard.as_ref().ok_or_else(no_video)?;
+        let document = session.document().ok_or_else(|| AppError::new(ErrorKind::Export, "There are no captions yet.", "Transcribe the video first."))?;
+        export::Job { video: session.video.clone(), media: session.media.clone(), output, preset, document, overwrite }
+    };
+    let cancel = state.start_job()?;
+    let handle = app.clone();
+    let done = tauri::async_runtime::spawn_blocking(move || {
+        export::run(&job, &cancel, &mut |p| {
+            let _ = handle.emit("job", p);
+        })
+    })
+    .await;
+    state.end_job();
+    done.map_err(|_| AppError::new(ErrorKind::Export, "The export stopped unexpectedly.", "Try again."))?
 }

@@ -6,17 +6,17 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
-import { createOverlay } from "./overlay";
 import { showSetup } from "./setup";
 import { showExport } from "./export";
 import { createPlayer, type Player } from "./player";
-import { createTimeline } from "./timeline";
+import { createEditor, type Editor } from "./editor";
 import type { Opened, Recent, View } from "./types";
 
 interface AppError { message: string; action: string }
 
 const root = document.getElementById("app")!;
 let player: Player | null = null;
+let editor: Editor | null = null;
 let drop: HTMLElement | null = null;
 
 const rate = (f: string) => { const [n, d] = f.split("/").map(Number); return n / (d || 1) || 25; };
@@ -82,37 +82,16 @@ function openExport(video: Opened) {
 function showEditor(video: Opened, first: View) {
   player?.destroy();
   drop = null;
-  const p = (player = createPlayer(convertFileSrc(video.path), rate(video.media.fps)));
-  let view = first;
-  const selected = new Set<number>();
-  const timeline = createTimeline({
-    duration: video.media.duration,
-    onSeek: p.seekTo,
-    onSelect: (id, additive) => {
-      if (!additive) selected.clear();
-      selected.has(id) && additive ? selected.delete(id) : selected.add(id);
-      timeline.setCaptions(view.captions, selected);
-    },
-  });
-  timeline.setCaptions(view.captions, selected);
-  p.onTime(timeline.setTime);
-  const overlay = createOverlay(p, video.media.width, video.media.height);
-  overlay.refresh();
-  root.replaceChildren(h("div", { class: "screen" },
-    h("div", { class: "topbar" },
-      h("button", { class: "ghost", onclick: showStart }, "Back"),
-      h("h1", {}, video.name),
-      h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
-      h("span", { class: "muted" }, video.media.vertical ? "Vertical" : "Horizontal"),
-      h("span", { class: "spacer" }),
-      h("button", { class: "ghost", onclick: () => showTranscribe(video) }, "Transcribe again"),
-      h("button", { class: "primary", onclick: () => openExport(video) }, "Export")),
-    h("div", { class: "editor" }, h("div", { class: "stage" }, p.frame, p.transport), timeline.element, h("aside", { class: "inspector" }))));
+  player = createPlayer(convertFileSrc(video.path), rate(video.media.fps));
+  editor = createEditor(video, first, player, { onBack: showStart, onTranscribe: () => showTranscribe(video), onExport: () => openExport(video), onError: banner });
+  root.replaceChildren(editor.element);
 }
 
 window.addEventListener("keydown", (e) => {
   const target = e.target as HTMLElement;
-  if (!player || e.ctrlKey || e.metaKey || e.altKey || target.matches("textarea, select, input:not([type=range])")) return;
+  if (!player || target.matches("textarea, select, input:not([type=range])")) return;
+  if (editor?.element.isConnected && editor.onKey(e)) return e.preventDefault();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === " " && target.matches("button")) return;
   if (player.onKey(e.key.length === 1 ? e.key.toLowerCase() : e.key)) e.preventDefault();
 });

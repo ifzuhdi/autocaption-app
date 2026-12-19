@@ -223,6 +223,8 @@ pub enum Edit {
     Mode { mode: Mode },
     /// The words of one caption as heard again; times are as shown.
     Redo { id: u32, words: Vec<Word> },
+    /// Correct every whole word that reads `find`.
+    ReplaceAll { find: String, with: String },
     /// Back to the video's look.
     ResetStyle { ids: Vec<u32> },
     /// The longest line, in characters.
@@ -253,6 +255,7 @@ impl Document {
             Edit::Add { at, text } => self.add(*at, text),
             Edit::Style { ids, patch } => self.restyle(ids, patch),
             Edit::Redo { id, words } => self.redo_words(*id, words),
+            Edit::ReplaceAll { find, with } => self.replace_all(find, with),
             Edit::Mode { mode } => {
                 self.set_mode(*mode);
                 Ok(())
@@ -409,6 +412,22 @@ impl Document {
         }
         self.words.sort_by(|a, b| a.start.total_cmp(&b.start));
         self.captions[at].words = ids;
+        Ok(())
+    }
+
+    fn replace_all(&mut self, find: &str, with: &str) -> Result<()> {
+        let bare = |t: &str| t.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+        let (find, with) = (bare(find), with.trim());
+        if find.is_empty() || with.is_empty() {
+            return Err(AppError::new(ErrorKind::Internal, "Both words are needed.", "Type the word and its correction."));
+        }
+        for word in self.words.iter_mut().filter(|w| !w.deleted && bare(&w.text) == find) {
+            let lead: String = word.text.chars().take_while(|c| !c.is_alphanumeric()).collect();
+            let trail = &word.text[word.text.trim_end_matches(|c: char| !c.is_alphanumeric()).len()..];
+            let own_end = with.chars().last().is_some_and(|c| !c.is_alphanumeric());
+            word.text = format!("{lead}{with}{}", if own_end { "" } else { trail });
+            word.confidence = 1.0;
+        }
         Ok(())
     }
 

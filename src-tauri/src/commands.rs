@@ -356,3 +356,12 @@ pub async fn redo_caption(app: tauri::AppHandle, id: u32, language: String, mode
         history(session)?.apply(Edit::Redo { id, words })
     })
 }
+
+/// Puts a word on the list every new video starts with.
+#[tauri::command]
+pub fn add_name(app: tauri::AppHandle, name: String) -> Result<()> {
+    let file = names_file(&app)?;
+    let mut list = names::load_always(&file);
+    list.push(name.trim_matches(|c: char| !c.is_alphanumeric()).to_string());
+    names::save_always(&file, &list).map_err(|e| AppError::new(ErrorKind::CannotSave, format!("The names list couldn't be saved ({e})."), "Check that your user folder isn't full."))
+}

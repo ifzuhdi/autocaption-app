@@ -10,6 +10,8 @@ One line per ticket, newest at the bottom. Started 2026-12-19.
 | Python packages in `sidecar/.venv` (faster-whisper, torch CPU, torchaudio, transformers, psutil, pytest) | transcription | 851 MB |
 | MSYS2 with FFmpeg and libass (UCRT64) | one libass library shared by preview and export | about 1.5 GB |
 | `large-v3-turbo` and `wav2vec2-base-960h` models (Hugging Face cache) | fast draft model, English word timing | about 2 GB |
+| German and Indonesian `wav2vec2` models (Hugging Face cache) | word timing in those languages | about 2.5 GB |
+| NSIS (fetched by the Tauri build tool) | builds the installer | not measured |
 
 Already present and reused: Node.js 22, Python 3.10, Microsoft C++ build tools and Windows SDK, the Whisper large-v3 model.
 
@@ -64,3 +66,13 @@ The tickets name no milestones, so these follow the build order in the engineeri
 **QA after M5 (tickets 19-24), 2026-12-19:** in the real app: jump to an uncertain word, replace everywhere and undo, transcribe one caption again, export with the Instagram preset. An HEVC file opened through a preview copy. No new defects. Not checked: German, Indonesian or Mixed speech; a real 4K export; names typed into the setup screen by hand.
 
 - **#25** ([PR 53](https://github.com/ifzuhdi/autocaption-app/pull/53)). Installer. Test: run release/Autocaption/Autocaption_0.1.0_x64-setup.exe (196 MB, models folder beside it). Unsure: models are 7.6 GB, not the spec's 4 GB; only tried on this laptop, installed to a temporary folder; NOT tried: network off, upgrade over an older version, uninstall, a damaged models folder in the installed app. Issue left open.
+
+- **#26 v1 check and release: waiting for you.** `docs/v1-checklist.md` lists all 78 stories for you to mark pass or fail in the installed app, then tell me whether to tag v1. Nothing is tagged.
+
+**QA after M6 (tickets 25, 26), 2026-12-19:** the installer was run into a temporary folder; the installed copy transcribed the 21.6 s English clip with the accurate model and exported it, with only Windows on its path. No defects found. Not checked: network off, another laptop, upgrade, uninstall.
+
+## How this was built, so you know what to trust
+
+- /review and /qa were followed in short form (self-review of each diff, no second reviewer). A full review of the whole app has not been done.
+- Test-first was followed for the engine at the start; many later tests were written together with their code.
+- Issues left open: #2, #19, #21, #25, #26.

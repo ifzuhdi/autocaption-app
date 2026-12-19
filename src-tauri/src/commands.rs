@@ -4,7 +4,7 @@ use autocaption_core::error::{AppError, ErrorKind, Result};
 use autocaption_core::media::{probe, MediaInfo};
 use autocaption_core::render::Renderer;
 use autocaption_core::style::Style;
-use autocaption_core::{ass, fonts};
+use autocaption_core::{ass, fonts, names};
 use autocaption_core::templates::{Template, Templates};
 use autocaption_core::export::{self, Preset};
 use autocaption_core::project::{self, Project, Recent, RecentVideo};
@@ -136,13 +136,16 @@ pub fn default_settings(media: &MediaInfo, mode: Mode) -> Settings {
 /// Listens to the video and builds captions. Runs away from the interface, which hears
 /// `job` events while it works.
 #[tauri::command]
-pub async fn transcribe(app: tauri::AppHandle, request: Request, mode: Mode) -> Result<View> {
+pub async fn transcribe(app: tauri::AppHandle, mut request: Request, mode: Mode, always: Vec<String>) -> Result<View> {
     let state = app.state::<AppState>();
     let (video, media) = {
         let guard = state.lock();
         let session = guard.as_ref().ok_or_else(no_video)?;
         (session.video.clone(), session.media.clone())
     };
+    names::save_always(&names_file(&app)?, &always).map_err(|e| AppError::new(ErrorKind::CannotSave, format!("The names list couldn't be saved ({e})."), "Check that your user folder isn't full."))?;
+    let typed = names::tidy(&request.names);
+    request.names = names::tidy(&[always.clone(), typed.clone()].concat());
     let cancel = state.start_job()?;
     let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart Autocaption."))?.join("work");
     let handle = app.clone();
@@ -168,6 +171,7 @@ pub async fn transcribe(app: tauri::AppHandle, request: Request, mode: Mode) -> 
             document.style = previous.present.style.clone();
         }
         session.project.history = Some(History::new(document));
+        session.project.names = typed;
         Ok(())
     })
 }
@@ -302,4 +306,21 @@ pub fn template_library(app: tauri::AppHandle, state: State<AppState>, change: T
         TemplateChange::Default { name, vertical } => library.set_default(vertical, &name)?,
     }
     Ok(library)
+}
+
+fn names_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf> {
+    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart Autocaption."))?;
+    Ok(dir.join("names.json"))
+}
+
+#[derive(Serialize)]
+pub struct Names {
+    always: Vec<String>,
+    video: Vec<String>,
+}
+
+#[tauri::command]
+pub fn names_list(app: tauri::AppHandle, state: State<AppState>) -> Result<Names> {
+    let video = state.lock().as_ref().map(|s| s.project.names.clone()).unwrap_or_default();
+    Ok(Names { always: names::load_always(&names_file(&app)?), video })
 }

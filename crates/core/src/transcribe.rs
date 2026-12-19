@@ -182,7 +182,7 @@ pub fn video(video: &Path, request: &Request, work: &Path, cancel: &AtomicBool, 
         std::fs::write(&names, request.names.join("\n")).map_err(|e| failed(format!("The names list couldn't be written ({e})."), "Check that your disk isn't full."))?;
         command.arg("--names").arg(&names);
     }
-    let words = run(command, STALL, cancel, progress);
+    let words = run(command, STALL, cancel, progress).map(|words| crate::names::correct(words, &request.names));
     let _ = std::fs::remove_file(&audio);
     words
 }

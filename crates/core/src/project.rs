@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 pub struct Project {
     /// The transcript, captions and undo steps. Empty until the video is transcribed.
     pub history: Option<History>,
+    /// Names and terms typed for this video.
+    pub names: Vec<String>,
 }
 
 pub fn path_for(video: &Path) -> PathBuf {

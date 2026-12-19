@@ -32,12 +32,28 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
   };
   say();
 
+  const lines = (box: HTMLTextAreaElement) => box.value.split("\n").map((l) => l.trim()).filter(Boolean);
+  const videoNames = h("textarea", { rows: 3, "aria-label": "Names and terms in this video", placeholder: "One per line" });
+  const alwaysNames = h("textarea", { rows: 3, "aria-label": "Always include", placeholder: "One per line" });
+  const tooLong = h("p", { style: "color:var(--unsure)" });
+  // The model reads only about the first 600 letters of the list.
+  const measure = () => {
+    tooLong.textContent = [...lines(alwaysNames), ...lines(videoNames)].join(", ").length > 600 ? "This list is too long for the model to use all of it while listening. Every name is still used to correct spelling afterwards." : "";
+  };
+  videoNames.addEventListener("input", measure);
+  alwaysNames.addEventListener("input", measure);
+  void invoke<{ always: string[]; video: string[] }>("names_list").then((names) => {
+    alwaysNames.value = names.always.join("\n");
+    videoNames.value = names.video.join("\n");
+    measure();
+  }, done.onError);
+
   async function start() {
     if (video.view && !(await ask("Every caption, text fix, timing change and single-caption style for this video is replaced. The video's look and your templates are kept.", { title: "Transcribe again?", kind: "warning" }))) return;
     const job = progressCard("Preparing audio");
     centre.replaceChildren(job.element);
     try {
-      done.onDone(await invoke<View>("transcribe", { request: { language, model, names: [] }, mode }));
+      done.onDone(await invoke<View>("transcribe", { request: { language, model, names: lines(videoNames) }, mode, always: lines(alwaysNames) }));
     } catch (e) {
       centre.replaceChildren(form);
       done.onError(e);
@@ -55,6 +71,10 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
     select("Language", [["en", "English"], ["de", "German"], ["id", "Indonesian"], ["mixed", "Mixed"]], (v) => { language = v; }),
     select("Model", [["accurate", "Accurate"], ["fast", "Faster draft"]], (v) => { model = v; say(); }),
     estimate,
+    h("h3", {}, "Names and terms (optional)"),
+    h("label", {}, h("span", { class: "muted" }, "In this video"), videoNames),
+    h("label", {}, h("span", { class: "muted" }, "Always include, on every video"), alwaysNames),
+    tooLong,
     h("button", { class: "primary", onclick: start }, "Transcribe"));
   centre.append(form);
   // The default template for this shape of video already says which mode you like.

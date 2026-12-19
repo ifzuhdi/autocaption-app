@@ -30,7 +30,7 @@ label.row > input[type=checkbox], label.row > input[type=radio] { width: 16px; a
 .screen { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 .topbar { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
 .topbar h1 { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; min-height: 0; overflow: auto; }
+.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; padding: 32px; min-height: 0; overflow: auto; }
 .drop { width: min(720px, 100%); border: 1px dashed rgba(237,237,237,.2); border-radius: 16px; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .drop.over { border-color: var(--accent); background: rgba(242,208,75,.06); }
 .drop h2 { font-size: 24px; font-weight: 500; }
@@ -72,3 +72,4 @@ label.row > input[type=checkbox], label.row > input[type=radio] { width: 16px; a
 .words button { height: 24px; padding: 0 6px; font-size: 12px; }
 .words button.unsure { border-color: var(--unsure); color: var(--unsure); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.card textarea { display: block; width: 100%; margin-top: 4px; }

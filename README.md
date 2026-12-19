@@ -2,17 +2,39 @@
 
 A private, offline Windows app that adds finished, burned-in captions to videos exported from DaVinci Resolve.
 
-**Status:** planning. Nothing is built yet.
+**Status:** v1 is built and waiting for its check ([docs/v1-checklist.md](docs/v1-checklist.md)). What has and hasn't been verified is logged in [docs/progress.md](docs/progress.md).
 
-## Working rules
+## Install
 
-- Commits follow [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`.
-- Branches are named the same way, for example `docs/spec` or `feat/timeline-editor`.
-- Nothing is committed directly to `main`. Every change is merged through a pull request.
+Keep these two together, for example on a USB drive:
+
+```
+Autocaption/
+  Autocaption_0.1.0_x64-setup.exe
+  models/
+```
+
+Run the installer. It copies the models once (about 8 GB, so have 10 GB free). Nothing is downloaded and nothing else needs installing.
+
+## Use
+
+1. Drop your DaVinci export onto the window.
+2. Choose how captions appear, the language, and any names to spell correctly. Press **Transcribe**.
+3. Fix words on the timeline, style the captions, and save the look as a template.
+4. **Export**. The new file sits beside the original with `_captioned` added.
+
+| Key | Does |
+|---|---|
+| Space, J, K, L | play, reverse, pause, forward |
+| Left and right arrow | step one frame |
+| Ctrl+Z, Ctrl+Y | undo, redo |
+| Ctrl+B, Ctrl+M | split at the playhead, merge with next |
+| Delete | delete the selected captions |
+| [ and ] | previous and next uncertain word |
 
 ## Running it from source
 
-Needs Rust, Node.js, the Microsoft C++ build tools and MSYS2 with `mingw-w64-ucrt-x86_64-ffmpeg` and `mingw-w64-ucrt-x86_64-libass`.
+Needs Rust, Node.js, the Microsoft C++ build tools, MSYS2 with `mingw-w64-ucrt-x86_64-ffmpeg` and `mingw-w64-ucrt-x86_64-libass`, and the Python environment in `sidecar/.venv`.
 
 ```powershell
 npm install
@@ -27,3 +49,21 @@ All tests:
 ```powershell
 npm test
 ```
+
+## Building the installer
+
+```powershell
+sidecar/.venv/Scripts/python.exe -I scripts/package.py
+```
+
+```powershell
+npx tauri build --config src-tauri/tauri.release.conf.json
+```
+
+Then copy `target/release/bundle/nsis/Autocaption_0.1.0_x64-setup.exe` into `release/Autocaption/`, beside `models`.
+
+## Working rules
+
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`.
+- Branches are named the same way, for example `docs/spec` or `feat/timeline-editor`.
+- Nothing is committed directly to `main`. Every change is merged through a pull request.

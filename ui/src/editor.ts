@@ -34,6 +34,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   const undo = h("button", { class: "ghost", title: "Ctrl+Z", onclick: () => run("step", { redo: false }) }, "Undo");
   const redo = h("button", { class: "ghost", title: "Ctrl+Y", onclick: () => run("step", { redo: true }) }, "Redo");
   let tab: "caption" | "style" = "caption";
+  let onlySelected = false;
   const body = h("div", {});
   const tabs = h("div", { class: "tabs" });
   const inspector = h("aside", { class: "inspector" }, tabs, body);
@@ -96,14 +97,23 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     tabs.replaceChildren(...(["caption", "style"] as const).map((name) =>
       h("button", { class: tab === name ? "on" : "ghost", onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style")));
     const scroll = inspector.scrollTop;
-    body.replaceChildren(...(tab === "caption" ? captionPanel() : [templates.element, ...stylePanel({
-      style: view.style,
+    // With "selected captions only" on, the controls show and change just those captions.
+    const picked = chosen();
+    if (!picked.length) onlySelected = false;
+    const scope = onlySelected ? picked : [];
+    const only = h("section", {},
+      h("label", { class: "row" }, h("span", {}, "Selected captions only"),
+        h("input", { type: "checkbox", checked: onlySelected, disabled: !picked.length, onchange: (e: Event) => { onlySelected = (e.target as HTMLInputElement).checked; render(); } })),
+      picked.some((c) => c.style) && h("button", { onclick: () => void edit({ do: "reset_style", ids: picked.map((c) => c.id) }) }, "Reset to the video's look"));
+    body.replaceChildren(...(tab === "caption" ? captionPanel() : [only, ...(onlySelected ? [] : [templates.element]), ...stylePanel({
+      style: { ...view.style, ...(scope[0]?.style ?? {}) },
       fonts,
-      change: (patch) => void edit({ do: "style", ids: [], patch }),
+      change: (patch) => void edit({ do: "style", ids: scope.map((c) => c.id), patch }),
       lineChars: view.line_chars,
       changeLineChars: (chars) => void edit({ do: "line_chars", chars }),
       pause: view.pause_threshold,
       changePause: (seconds) => void edit({ do: "pause", seconds }),
+      single: onlySelected,
     })]));
     inspector.scrollTop = scroll;
   }

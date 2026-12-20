@@ -57,7 +57,7 @@ export function showExport(video: Opened, done: Callbacks): HTMLElement {
     ...PRESETS.map(([value, name, hint]) => h("label", { class: "row" },
       h("span", {}, h("b", { style: "font-weight:500;color:var(--text)" }, name), h("br"), hint),
       h("input", { type: "radio", name: "preset", checked: value === preset, onchange: () => { preset = value; localStorage.setItem("preset", value); explain(); } }))),
-    h("p", { class: "muted" }, "Saved as a new file. The original is never changed."),
+    h("p", { class: "hint" }, "Saved as a new file. The original is never changed."),
     target,
     h("div", { class: "buttons" }, h("button", { onclick: choose }, "Change name or folder"), h("span", { class: "spacer" }), h("button", { class: "primary", onclick: start }, "Export")),
     notes);
@@ -68,7 +68,7 @@ export function showExport(video: Opened, done: Callbacks): HTMLElement {
     void invoke<Info>("export_info", { output: output || null, preset }).then((info) => {
       output = info.output;
       target.textContent = output;
-      notes.replaceChildren(...info.warnings.map((w) => h("p", { style: "color:var(--unsure)" }, w)));
+      notes.replaceChildren(...info.warnings.map((w) => h("p", { class: "warning" }, w)));
     }, done.onError);
   }
   explain();

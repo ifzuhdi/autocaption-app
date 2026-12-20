@@ -1,6 +1,7 @@
-import "@fontsource/geist-sans/400.css";
-import "@fontsource/geist-sans/500.css";
-import "@fontsource/geist-mono/400.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/jetbrains-mono/400.css";
 import "./styles.css";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -26,7 +27,7 @@ function banner(error: unknown) {
   const e = (typeof error === "object" && error && "message" in error ? error : { message: String(error), action: "" }) as AppError;
   document.querySelector(".banner")?.remove();
   const el = h("div", { class: "banner", role: "alert" }, h("b", {}, e.message), h("span", {}, e.action), h("span", { class: "spacer" }),
-    h("button", { class: "ghost", onclick: () => el.remove() }, "Dismiss"));
+    h("button", { onclick: () => el.remove() }, "Dismiss"));
   (root.firstElementChild ?? root).prepend(el);
 }
 

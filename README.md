@@ -2,7 +2,7 @@
 
 A private, offline Windows app that adds finished, burned-in captions to videos exported from DaVinci Resolve.
 
-**Status:** v1 is built and waiting for its check ([docs/v1-checklist.md](docs/v1-checklist.md)). What has and hasn't been verified is logged in [docs/progress.md](docs/progress.md).
+**Status:** v1 is tagged; its hand check is still to do ([docs/v1-checklist.md](docs/v1-checklist.md)). What has and hasn't been verified is logged in [docs/progress.md](docs/progress.md).
 
 ## Install
 

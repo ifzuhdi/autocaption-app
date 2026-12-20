@@ -10,7 +10,7 @@ Keep these two together, for example on a USB drive:
 
 ```
 Autocaption/
-  Autocaption_0.1.2_x64-setup.exe
+  Autocaption_0.1.3_x64-setup.exe
   models/
 ```
 
@@ -60,7 +60,7 @@ sidecar/.venv/Scripts/python.exe -I scripts/package.py
 npx tauri build --config src-tauri/tauri.release.conf.json
 ```
 
-Then copy `target/release/bundle/nsis/Autocaption_0.1.2_x64-setup.exe` into `release/Autocaption/`, beside `models`.
+Then copy `target/release/bundle/nsis/Autocaption_0.1.3_x64-setup.exe` into `release/Autocaption/`, beside `models`.
 
 ## Working rules
 

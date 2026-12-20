@@ -1,4 +1,5 @@
 import { clock, h } from "./dom";
+import { icon } from "./icons";
 import type { Caption } from "./types";
 
 interface Options {
@@ -22,7 +23,11 @@ export function createTimeline(options: Options) {
   const track = h("div", { class: "track" }, ruler, clips, playhead);
   const scroll = h("div", { class: "scroll" }, track);
   const tools = h("div", { class: "tools" });
-  const element = h("div", { class: "timeline" }, tools, scroll);
+  /** Where the editor puts its own tools: after the label, before zoom. */
+  const slot = h("span", { style: "display:contents" });
+  const legend = h("div", { class: "legend" },
+    h("span", {}, h("i", { class: "unsure" }), "Unsure word"), h("span", {}, h("i", { class: "held" }), "Held through a pause"), h("span", {}, h("i", { class: "own" }), "Styled on its own"));
+  const element = h("div", { class: "timeline" }, tools, scroll, legend);
 
   const at = (e: MouseEvent) => (e.clientX - track.getBoundingClientRect().left) / pxPerSec;
 
@@ -78,6 +83,16 @@ export function createTimeline(options: Options) {
         style: `left:${c.start * pxPerSec}px;width:${width}px`,
         title: c.text,
         "data-id": c.id,
+        tabindex: 0,
+        role: "button",
+        "aria-pressed": String(selected.has(c.id)),
+        onkeydown: (e: KeyboardEvent) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          e.stopPropagation();
+          options.onSeek(c.start + 0.001);
+          options.onSelect(c.id, e.ctrlKey || e.shiftKey);
+        },
         onpointerdown: (e: PointerEvent) => {
           e.stopPropagation();
           options.onSeek(c.start + 0.001);
@@ -102,13 +117,14 @@ export function createTimeline(options: Options) {
     else scroll.scrollLeft += e.deltaY + e.deltaX;
   }, { passive: false });
   tools.append(
-    h("span", { class: "muted" }, "Captions"),
-    h("span", { class: "spacer" }),
-    h("button", { class: "ghost", "aria-label": "Zoom out", onclick: () => zoom(0.7) }, "−"),
-    h("button", { class: "ghost", "aria-label": "Zoom in", onclick: () => zoom(1.4) }, "+"));
+    h("span", { class: "label" }, "Captions"),
+    slot,
+    h("span", { class: "rule" }),
+    h("button", { class: "ghost icon", "aria-label": "Zoom out", title: "Zoom out", onclick: () => zoom(0.7) }, icon("minus")),
+    h("button", { class: "ghost icon", "aria-label": "Zoom in", title: "Zoom in", onclick: () => zoom(1.4) }, icon("plus")));
 
   return {
-    element, tools,
+    element, tools, slot,
     setCaptions: (next: Caption[], sel: Set<number>) => { captions = next; selected = sel; render(); },
     setTime: (t: number) => { time = t; placeHead(); },
   };

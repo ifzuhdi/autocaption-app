@@ -19,7 +19,7 @@ mock({ number: "06", title: "Editor, Position tab", note: "X and Y in the video'
     left: fileName(),
     right: `<button class="btn ghost icon" aria-label="Undo" title="Undo (Ctrl+Z)">${icon("undo")}</button>
       <button class="btn ghost icon" aria-label="Redo" title="Redo (Ctrl+Y)">${icon("redo")}</button><span class="rule"></span>`,
-    end: `<button class="btn primary">${icon("export")}Export</button>`,
+    end: `<button class="btn primary">Export</button>`,
   })}
   <div class="body">
     <div class="main">${stage({ grab: true })}${timeline()}</div>
@@ -28,7 +28,7 @@ mock({ number: "06", title: "Editor, Position tab", note: "X and Y in the video'
       <div class="panel">
         ${section("Position", row("Position", '<span class="num axis" role="spinbutton" tabindex="0" aria-label="Position X" aria-valuenow="0"><b>X</b><span>0</span></span><span class="num axis" role="spinbutton" tabindex="0" aria-label="Position Y" aria-valuenow="-691"><b>Y</b><span>−691</span></span>')
           + row("Place", seg("Place", ["Top", "Middle", "Bottom"], "Bottom"))
-          + '<p class="hint row-hint">Drag a number sideways, Shift for fine steps, or drag the caption on the video</p>')}
+          + '<p class="hint row-hint">Drag a number, or the caption on the video. Shift is slower</p>')}
       </div>
     </aside>
   </div>` });

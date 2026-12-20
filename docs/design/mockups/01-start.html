@@ -17,9 +17,9 @@
 mock({ number: "01", title: "Start", note: "The drop area and its one action lead. Recent videos sit quietly below.", screen: (t) => `
   ${topbar(t, { back: false, left: brand })}
   <main class="start">
-    <div class="drop"><span class="badge">${icon("upload", 20)}</span><h2>Drop your finished video here</h2>
+    <div class="drop"><h2>Drop your finished video here</h2>
       <p>An export from DaVinci Resolve. Nothing leaves this laptop.</p>
-      <button class="btn primary">${icon("folder")}Choose a video</button></div>
+      <button class="btn primary">Choose a video</button></div>
     <div class="recent"><h3>Recent videos</h3>
       ${["Rinjani sunrise.mp4", "Sembalun packing list.mp4", "Gili Air ferry guide.mp4", "Berlin im Winter.mp4"].map((n) =>
         `<div class="recent-row" role="button" tabindex="0">${icon("film")}<b>${n}</b></div>`).join("")}

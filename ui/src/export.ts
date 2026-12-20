@@ -3,7 +3,6 @@ import { ask, save } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { section } from "./controls";
 import { h } from "./dom";
-import { icon } from "./icons";
 import { progressCard } from "./job";
 import type { Opened } from "./types";
 
@@ -25,7 +24,7 @@ export function createExportPanel(video: Opened, onError: (e: unknown) => void) 
   const notes = h("div", {});
   const body = h("div", {});
   const foot = h("div", { class: "foot-inner" });
-  const start = h("button", { class: "primary block", onclick: () => void run() }, icon("export"), "Export video");
+  const start = h("button", { class: "primary block", onclick: () => void run() }, "Export video");
 
   const choices = h("div", { class: "choices", role: "radiogroup", "aria-label": "Preset" }, ...PRESETS.map(([value, name, hint]) =>
     h("label", { class: "choice" },
@@ -40,7 +39,7 @@ export function createExportPanel(video: Opened, onError: (e: unknown) => void) 
 
   body.append(
     section("Preset", [choices], { stack: true }),
-    section("Save to", [target, h("div", { class: "buttons" }, h("button", { onclick: () => void choose() }, icon("folder"), "Change name or folder")),
+    section("Save to", [target, h("div", { class: "buttons" }, h("button", { onclick: () => void choose() }, "Change name or folder")),
       notes, h("p", { class: "hint" }, "Saved as a new file. The original is never changed.")], { stack: true }));
   foot.append(start);
 
@@ -55,7 +54,7 @@ export function createExportPanel(video: Opened, onError: (e: unknown) => void) 
         await invoke("export_video", { output, preset, overwrite: info.exists });
         foot.replaceChildren(
           h("p", { class: "hint", role: "status" }, "Export finished"),
-          h("button", { class: "primary block", onclick: () => void revealItemInDir(output).catch(onError) }, icon("folder"), "Show in folder"),
+          h("button", { class: "primary block", onclick: () => void revealItemInDir(output).catch(onError) }, "Show in folder"),
           h("button", { class: "ghost", onclick: () => foot.replaceChildren(start) }, "Export another version"));
       } finally {
         job.done();

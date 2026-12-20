@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { note, row, section, selectField } from "./controls";
+import { row, section, selectField } from "./controls";
 import { h, MODE_NAMES, segmented } from "./dom";
 import { progressCard } from "./job";
 import type { Player } from "./player";
@@ -67,8 +67,7 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
   const modeHint = h("p", { class: "hint" }, HINTS[mode]);
   const modes = segmented("Caption mode", MODE_NAMES as [Mode, string][], mode, (value) => { mode = value; modeHint.textContent = HINTS[value]; return true; }, true);
   panel.append(
-    h("div", { class: "lead" }, h("span", { class: "label" }, "Caption mode"), modes.element, modeHint,
-      video.view && h("p", { class: "hint" }, "Transcribing again replaces every caption and edit for this video.")),
+    h("div", { class: "lead" }, h("span", { class: "label" }, "Caption mode"), modes.element, modeHint),
     section("Speech", [
       row("Language", selectField("Language", "language", [["en", "English"], ["de", "German"], ["id", "Indonesian"], ["mixed", "Mixed"]], language, (v) => { language = v; })),
       row("Model", selectField("Model", "model", [["accurate", "Accurate"], ["fast", "Faster draft"]], model, (v) => { model = v; say(); })),
@@ -78,7 +77,6 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
       h("span", { class: "label" }, "In this video"), videoNames,
       h("span", { class: "label" }, "Always include, on every video"), alwaysNames, tooLong,
     ], { stack: true }));
-  void note;
 
   // The default template for this shape of video already says which mode you like.
   if (!video.view) {

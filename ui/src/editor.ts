@@ -44,7 +44,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
 
   const undo = h("button", { class: "ghost icon", "aria-label": "Undo", title: "Undo (Ctrl+Z)", onclick: () => run("step", { redo: false }) }, icon("undo"));
   const redo = h("button", { class: "ghost icon", "aria-label": "Redo", title: "Redo (Ctrl+Y)", onclick: () => run("step", { redo: true }) }, icon("redo"));
-  const exportButton = h("button", { class: "primary", onclick: () => choose("export") }, icon("export"), "Export");
+  const exportButton = h("button", { class: "primary", onclick: () => choose("export") }, "Export");
   let tab: Tab = "captions";
   let onlySelected = false;
   const panel = h("div", { class: "panel" });
@@ -191,7 +191,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
           remove),
       ], { stack: true }),
       wordTools(),
-      section("Wrong language?", [
+      section("Caption language", [
         row("Language", selectField("Language of this caption", "redo-language", [["en", "English"], ["de", "German"], ["id", "Indonesian"]], redoLanguage, (value) => { redoLanguage = value; })),
         redoing ?? h("div", { class: "buttons" }, h("button", { class: "sm", onclick: () => void redoCaption(c.id) }, "Transcribe this caption again")),
       ], { stack: true, collapsed: true }),
@@ -237,7 +237,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     if (tab === "export") { panel.replaceChildren(exporter.body); foot.replaceChildren(exporter.foot); }
     else {
       panel.replaceChildren(...(tab === "captions" ? captionsTab() : tab === "style" ? [only, ...(onlySelected ? [] : [templates.element]), ...styleTab(options)] : positionTab(options)));
-      foot.replaceChildren(...(tab === "captions" ? [h("button", { class: "ghost", onclick: go.onTranscribe }, "Transcribe the whole video again")] : []));
+      foot.replaceChildren(...(tab === "captions" ? [h("button", { class: "ghost", onclick: go.onTranscribe }, "Transcribe again")] : []));
     }
     panel.scrollTop = scroll;
     if (focused) inspector.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();

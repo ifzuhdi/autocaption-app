@@ -67,7 +67,7 @@ The tickets name no milestones, so these follow the build order in the engineeri
 
 - **#25** ([PR 53](https://github.com/ifzuhdi/autocaption-app/pull/53)). Installer. Test: run release/Autocaption/Autocaption_0.1.0_x64-setup.exe (196 MB, models folder beside it). Unsure: models are 7.6 GB, not the spec's 4 GB; only tried on this laptop, installed to a temporary folder; NOT tried: network off, upgrade over an older version, uninstall, a damaged models folder in the installed app. Issue left open.
 
-- **#26 v1 check and release: waiting for you.** `docs/v1-checklist.md` lists all 78 stories for you to mark pass or fail in the installed app, then tell me whether to tag v1. Nothing is tagged.
+- **#26 v1 check and release: tagged `v1` on 2026-12-20** at your request, before the hand check. `docs/v1-checklist.md` lists all 78 stories for you to mark pass or fail in the installed app.
 
 **QA after M6 (tickets 25, 26), 2026-12-19:** the installer was run into a temporary folder; the installed copy transcribed the 21.6 s English clip with the accurate model and exported it, with only Windows on its path. No defects found. Not checked: network off, another laptop, upgrade, uninstall.
 

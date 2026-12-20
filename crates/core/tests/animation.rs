@@ -55,3 +55,17 @@ fn a_larger_spoken_word_leaves_a_gap_before_it() {
     let white_to = columns(&|p| p[2] > 200).into_iter().max().unwrap();
     assert!(yellow_from > white_to + 14, "gap from {white_to} to {yellow_from}");
 }
+
+#[test]
+fn a_soft_shadow_stays_soft_with_an_outline() {
+    let style = Style { size: 90.0, outline: 4.0, shadow_distance: 12.0, shadow_blur: 10.0, ..Style::default() };
+    let out = ass::build(&doc("materials", Mode::Three).timeline(), &style, 1080, 1920, Mode::Three);
+    // Draw the shadow layer alone: a soft edge never jumps from clear to solid.
+    let shadow: String = out.lines().filter(|l| !l.starts_with("Dialogue: 2")).map(|l| format!("{l}\n")).collect();
+    let mut r = Renderer::new(1080, 1920).unwrap();
+    r.load(&shadow).unwrap();
+    let f = r.render(0.2).frame.unwrap();
+    let alpha: Vec<u8> = f.rgba.chunks(4).map(|p| p[3]).collect();
+    let jump = alpha.chunks(f.w as usize).flat_map(|row| row.windows(2)).map(|p| p[0].abs_diff(p[1])).max().unwrap();
+    assert!(jump < 60, "hard edge in the shadow: {jump}");
+}

@@ -11,10 +11,15 @@ export interface StyleOptions {
   changePause: (seconds: number) => void;
   /** Editing selected captions only: settings of the whole video are hidden. */
   single: boolean;
+  /** The video's size, for positions in its own pixels. */
+  width: number;
+  height: number;
+  /** Moves the picture of the caption while a value is still being dragged. */
+  preview: (patch: Partial<Style>) => void;
 }
 
 /** Builds the Style tab from the current values; every change is sent as a small patch. */
-export function stylePanel({ style, fonts, change, lineChars, changeLineChars, pause, changePause, single }: StyleOptions): Node[] {
+export function stylePanel({ style, fonts, change, lineChars, changeLineChars, pause, changePause, single, width, height, preview }: StyleOptions): Node[] {
   const row = (label: string, input: HTMLElement) => h("label", { class: "row" }, h("span", {}, label), input);
   const number = (label: string, key: keyof Style, min: number, max: number) =>
     row(label, h("input", { type: "number", min: String(min), max: String(max), value: String(style[key]), onchange: (e: Event) => {
@@ -30,7 +35,48 @@ export function stylePanel({ style, fonts, change, lineChars, changeLineChars, p
   const font = h("select", { "aria-label": "Font", onchange: (e: Event) => change({ font: (e.target as HTMLSelectElement).value }) },
     ...(fonts.includes(style.font) ? fonts : [style.font, ...fonts]).map((f) => h("option", { value: f, selected: f === style.font }, f)));
 
+  /** Position as DaVinci shows it: pixels from the centre, up is positive. Type it, or drag
+   * sideways on the number (hold Shift to go slowly). */
+  const axis = (label: string, size: number, value: number, patch: (pixels: number) => Partial<Style>) => {
+    const input = h("input", { type: "number", class: "scrub", "aria-label": label, value: String(Math.round(value)) });
+    const clamp = (v: number) => Math.round(Math.max(-size / 2, Math.min(size / 2, v)));
+    const commit = () => { if (Number.isFinite(input.valueAsNumber)) change(patch(clamp(input.valueAsNumber))); };
+    input.addEventListener("change", commit);
+    input.addEventListener("pointerdown", (down) => {
+      const from = input.valueAsNumber || 0;
+      let at = down.clientX;
+      let now = from;
+      let dragging = false;
+      const move = (e: PointerEvent) => {
+        if (!dragging && Math.abs(e.clientX - down.clientX) < 3) return;
+        dragging = true;
+        now = clamp(now + (e.clientX - at) * (e.shiftKey ? 0.5 : 4));
+        at = e.clientX;
+        input.value = String(now);
+        preview(patch(now));
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        if (dragging) change(patch(now));
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+    return row(label, input);
+  };
+
   return ([
+    section("Position",
+      axis("Position X", width, (style.x - 0.5) * width, (px) => ({ x: px / width + 0.5 })),
+      axis("Position Y", height, (0.5 - style.y) * height, (px) => ({ y: 0.5 - px / height })),
+      h("div", { class: "buttons" }, ...([["Top", 0.16], ["Middle", 0.55], ["Bottom", 0.82]] as const).map(([name, y]) =>
+        h("button", { class: Math.abs(style.y - y) < 0.001 ? "on" : "", onclick: () => change({ x: 0.5, y }) }, name))),
+      h("p", { class: "muted" }, "Drag a number sideways, or drag the caption on the video."),
+      !single && row("Line width (letters)", h("input", { type: "number", min: "8", max: "80", value: String(lineChars), onchange: (e: Event) => {
+        const value = (e.target as HTMLInputElement).valueAsNumber;
+        if (Number.isFinite(value)) changeLineChars(Math.round(value));
+      } }))),
     section("Text", row("Font", font), number("Size", "size", 16, 300), toggle("Bold", "bold"), toggle("Uppercase", "uppercase"), colour("Colour", "color")),
     section("Outline", colour("Colour", "outline_color"), number("Thickness", "outline", 0, 30)),
     section("Shadow", colour("Colour", "shadow_color"), number("Distance", "shadow_distance", 0, 40), number("Softness", "shadow_blur", 0, 30)),
@@ -39,14 +85,6 @@ export function stylePanel({ style, fonts, change, lineChars, changeLineChars, p
         ...([["none", "None"], ["fade", "Fade"], ["pop", "Pop"], ["slide_up", "Slide up"]] as const).map(([value, name]) => h("option", { value, selected: style.animation === value }, name))))),
     section("Spoken word", toggle("Highlight it", "highlight_on"), colour("Colour", "highlight_color"), number("Size %", "highlight_scale", 100, 150),
       h("p", { class: "muted" }, "Shows with three words or sentences.")),
-    section("Position",
-      h("div", { class: "buttons" }, ...([["Top", 0.16], ["Middle", 0.55], ["Bottom", 0.82]] as const).map(([name, y]) =>
-        h("button", { class: Math.abs(style.y - y) < 0.001 ? "on" : "", onclick: () => change({ x: 0.5, y }) }, name))),
-      !single && row("Line width (letters)", h("input", { type: "number", min: "8", max: "80", value: String(lineChars), onchange: (e: Event) => {
-        const value = (e.target as HTMLInputElement).valueAsNumber;
-        if (Number.isFinite(value)) changeLineChars(Math.round(value));
-      } })),
-      h("p", { class: "muted" }, "You can also drag the caption on the video.")),
     !single && section("Pauses",
       row("Clear after (seconds)", h("input", { type: "number", min: "0", max: "30", step: "0.5", value: String(pause), onchange: (e: Event) => {
         const value = (e.target as HTMLInputElement).valueAsNumber;

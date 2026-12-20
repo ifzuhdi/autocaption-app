@@ -73,6 +73,8 @@ The tickets name no milestones, so these follow the build order in the engineeri
 
 - **Fix after first use, 0.1.1:** Position X and Y in the Style tab (type, or drag the number), and a soft shadow that no longer doubles the letters when an outline is on. Test: npm test (86 Rust, 5 Python passed); checked in the development build, accepted by you.
 
+- **Clean-PC fix, 0.1.2:** the Microsoft C++ runtime and the WebView2 runtime now ship inside the installer (472 MB), so a PC without them installs and transcribes offline. `scripts/check_runtime.py` fails packaging if a runtime file is missing. Test: copy the installer and models folder to a clean Windows PC with the network off, install, transcribe and export one video. NOT tried on a clean PC (this laptop is Windows Home: no Sandbox, Linux-only Docker). #25 stays open until that passes.
+
 ## How this was built, so you know what to trust
 
 - /review and /qa were followed in short form (self-review of each diff, no second reviewer). A full review of the whole app has not been done.

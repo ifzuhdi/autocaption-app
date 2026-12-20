@@ -7,7 +7,7 @@ import { stylePanel } from "./style-panel";
 import { templatePanel } from "./template-panel";
 import type { Player } from "./player";
 import { createTimeline } from "./timeline";
-import type { Caption, Mode, Opened, Template, View } from "./types";
+import type { Caption, Mode, Opened, Style, Template, View } from "./types";
 
 interface Callbacks { onBack: () => void; onTranscribe: () => void; onExport: () => void; onError: (e: unknown) => void }
 
@@ -116,6 +116,12 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   }
   const added = h("p", { class: "muted" });
 
+  /** Slides the drawn caption to where it would be, without redrawing it. */
+  function shiftPreview(from: Style, to: Partial<Style>) {
+    const box = player.video.getBoundingClientRect();
+    player.overlay.style.translate = `${((to.x ?? from.x) - from.x) * box.width}px ${((to.y ?? from.y) - from.y) * box.height}px`;
+  }
+
   const chosen = (): Caption[] => view.captions.filter((c) => selected.has(c.id));
 
   /** Runs a command that changes the captions and shows the result. */
@@ -186,12 +192,15 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     body.replaceChildren(...(tab === "caption" ? captionPanel() : [only, ...(onlySelected ? [] : [templates.element]), ...stylePanel({
       style: { ...view.style, ...(scope[0]?.style ?? {}) },
       fonts,
-      change: (patch) => void edit({ do: "style", ids: scope.map((c) => c.id), patch }),
+      change: (patch) => void edit({ do: "style", ids: scope.map((c) => c.id), patch }).then(() => { player.overlay.style.translate = ""; }),
       lineChars: view.line_chars,
       changeLineChars: (chars) => void edit({ do: "line_chars", chars }),
       pause: view.pause_threshold,
       changePause: (seconds) => void edit({ do: "pause", seconds }),
       single: onlySelected,
+      width: video.media.width,
+      height: video.media.height,
+      preview: (patch) => shiftPreview({ ...view.style, ...(scope[0]?.style ?? {}) }, patch),
     })]));
     inspector.scrollTop = scroll;
   }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Autocaption v1 redesign: mockups</title>
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 400 var(--text-body)/var(--leading) var(--sans); font-feature-settings: "cv11"; padding: 48px; }
+  header { max-width: 1200px; margin: 0 auto 40px; display: flex; flex-direction: column; gap: 8px; }
+  h1 { font-size: var(--text-title); font-weight: 600; letter-spacing: var(--tracking-heading); }
+  header p { color: var(--text-2); max-width: 720px; }
+  header a { color: var(--accent-text); }
+  ol { list-style: none; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+  li { display: flex; flex-direction: column; gap: 12px; }
+  li h2 { font-size: var(--text-section); font-weight: 600; letter-spacing: var(--tracking-heading); display: flex; gap: 12px; align-items: baseline; }
+  li h2 span { font-size: var(--text-label); font-weight: 500; color: var(--text-2); }
+  li a.shot { display: block; border-radius: var(--radius-card); overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); transition: border-color var(--fast) var(--ease); }
+  li a.shot:hover { border-color: var(--line-strong); }
+  li a.shot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  li img { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Autocaption v1 redesign</h1>
+  <p>Every screen in order, light on the left and dark on the right, at 1440 × 900. Each mockup loads the app's own token file, <code>ui/src/tokens.css</code>. Click a screen to open the live mockup. The tiers behind each choice are in <a href="../hierarchy.md">hierarchy.md</a>.</p>
+</header>
+<ol>
+  <li><h2>01 Start<span>Drop area and its one action, recent videos below</span></h2><a class="shot" href="01-start.html"><img src="png/01-start.png" alt="Start screen, light and dark"></a></li>
+  <li><h2>02 New video<span>Settings in the inspector, Transcribe as the one action</span></h2><a class="shot" href="02-new-video.html"><img src="png/02-new-video.png" alt="New video screen, light and dark"></a></li>
+  <li><h2>03 Transcribing<span>Thin bar and one line in place of the button</span></h2><a class="shot" href="03-transcribing.html"><img src="png/03-transcribing.png" alt="Transcribing screen, light and dark"></a></li>
+  <li><h2>04 Editor, Captions tab<span>Caption mode, text, words and fixes</span></h2><a class="shot" href="04-editor-captions.html"><img src="png/04-editor-captions.png" alt="Editor with the Captions tab, light and dark"></a></li>
+  <li><h2>05 Editor, Style tab<span>Templates, text, spoken word, box, More</span></h2><a class="shot" href="05-editor-style.html"><img src="png/05-editor-style.png" alt="Editor with the Style tab, light and dark"></a></li>
+  <li><h2>06 Editor, Position tab<span>X and Y on one row, Top, Middle, Bottom</span></h2><a class="shot" href="06-editor-position.html"><img src="png/06-editor-position.png" alt="Editor with the Position tab, light and dark"></a></li>
+  <li><h2>07 Export<span>Preset and file, Export video as the one action</span></h2><a class="shot" href="07-export.html"><img src="png/07-export.png" alt="Export tab, light and dark"></a></li>
+  <li><h2>08 Exporting<span>Thin bar, one line, Cancel</span></h2><a class="shot" href="08-exporting.html"><img src="png/08-exporting.png" alt="Exporting, light and dark"></a></li>
+  <li><h2>09 Error<span>A calm panel with one button</span></h2><a class="shot" href="09-error.html"><img src="png/09-error.png" alt="Error panel, light and dark"></a></li>
+</ol>
+</body>
+</html>

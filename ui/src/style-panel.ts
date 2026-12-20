@@ -18,6 +18,9 @@ export interface StyleOptions {
   preview: (patch: Partial<Style>) => void;
 }
 
+/** Whether the advanced settings are shown; kept while the panel is rebuilt after each change. */
+let more = false;
+
 /** Builds the Style tab from the current values; every change is sent as a small patch. */
 export function stylePanel({ style, fonts, change, lineChars, changeLineChars, pause, changePause, single, width, height, preview }: StyleOptions): Node[] {
   const row = (label: string, input: HTMLElement) => h("label", { class: "row" }, h("span", {}, label), input);
@@ -70,26 +73,28 @@ export function stylePanel({ style, fonts, change, lineChars, changeLineChars, p
     section("Position",
       axis("Position X", width, (style.x - 0.5) * width, (px) => ({ x: px / width + 0.5 })),
       axis("Position Y", height, (0.5 - style.y) * height, (px) => ({ y: 0.5 - px / height })),
-      h("div", { class: "buttons" }, ...([["Top", 0.16], ["Middle", 0.55], ["Bottom", 0.82]] as const).map(([name, y]) =>
+      h("div", { class: "segmented wide", role: "group", "aria-label": "Place" }, ...([["Top", 0.16], ["Middle", 0.55], ["Bottom", 0.82]] as const).map(([name, y]) =>
         h("button", { class: Math.abs(style.y - y) < 0.001 ? "on" : "", onclick: () => change({ x: 0.5, y }) }, name))),
-      h("p", { class: "muted" }, "Drag a number sideways, or drag the caption on the video."),
+      h("p", { class: "hint" }, "Drag a number sideways, or drag the caption on the video."),
       !single && row("Line width (letters)", h("input", { type: "number", min: "8", max: "80", value: String(lineChars), onchange: (e: Event) => {
         const value = (e.target as HTMLInputElement).valueAsNumber;
         if (Number.isFinite(value)) changeLineChars(Math.round(value));
       } }))),
     section("Text", row("Font", font), number("Size", "size", 16, 300), toggle("Bold", "bold"), toggle("Uppercase", "uppercase"), colour("Colour", "color")),
-    section("Outline", colour("Colour", "outline_color"), number("Thickness", "outline", 0, 30)),
-    section("Shadow", colour("Colour", "shadow_color"), number("Distance", "shadow_distance", 0, 40), number("Softness", "shadow_blur", 0, 30)),
-    section("Motion",
-      row("Entrance", h("select", { onchange: (e: Event) => change({ animation: (e.target as HTMLSelectElement).value as Style["animation"] }) },
-        ...([["none", "None"], ["fade", "Fade"], ["pop", "Pop"], ["slide_up", "Slide up"]] as const).map(([value, name]) => h("option", { value, selected: style.animation === value }, name))))),
     section("Spoken word", toggle("Highlight it", "highlight_on"), colour("Colour", "highlight_color"), number("Size %", "highlight_scale", 100, 150),
-      h("p", { class: "muted" }, "Shows with three words or sentences.")),
-    !single && section("Pauses",
-      row("Clear after (seconds)", h("input", { type: "number", min: "0", max: "30", step: "0.5", value: String(pause), onchange: (e: Event) => {
-        const value = (e.target as HTMLInputElement).valueAsNumber;
-        if (Number.isFinite(value)) changePause(value);
-      } }))),
+      h("p", { class: "hint" }, "Shows with three words or sentences.")),
     section("Box", toggle("Show a box", "box_on"), colour("Colour", "box_color"), number("Opacity %", "box_opacity", 0, 100)),
+    h("details", { open: more, ontoggle: (e: Event) => { more = (e.target as HTMLDetailsElement).open; } },
+      h("summary", {}, "More"),
+      section("Outline", colour("Colour", "outline_color"), number("Thickness", "outline", 0, 30)),
+      section("Shadow", colour("Colour", "shadow_color"), number("Distance", "shadow_distance", 0, 40), number("Softness", "shadow_blur", 0, 30)),
+      section("Motion",
+        row("Entrance", h("select", { onchange: (e: Event) => change({ animation: (e.target as HTMLSelectElement).value as Style["animation"] }) },
+          ...([["none", "None"], ["fade", "Fade"], ["pop", "Pop"], ["slide_up", "Slide up"]] as const).map(([value, name]) => h("option", { value, selected: style.animation === value }, name))))),
+      !single && section("Pauses",
+        row("Clear after (seconds)", h("input", { type: "number", min: "0", max: "30", step: "0.5", value: String(pause), onchange: (e: Event) => {
+          const value = (e.target as HTMLInputElement).valueAsNumber;
+          if (Number.isFinite(value)) changePause(value);
+        } })))),
   ] as (Node | false)[]).filter((n): n is Node => n !== false);
 }

@@ -4,6 +4,6 @@
       "../release/stage/ffmpeg/": "ffmpeg/",
       "../release/stage/sidecar/": "sidecar/"
     },
-    "windows": { "nsis": { "installerHooks": "installer.nsh" } }
+    "windows": { "webviewInstallMode": { "type": "offlineInstaller", "silent": true }, "nsis": { "installerHooks": "installer.nsh" } }
   }
 }

@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from check_runtime import missing
+
 ROOT = Path(__file__).resolve().parent.parent
 STAGE = ROOT / "release" / "stage"
 MODELS_OUT = ROOT / "release" / "Autocaption" / "models"
@@ -56,6 +58,21 @@ def python():
     shutil.copy2(ROOT / "sidecar" / "transcribe.py", STAGE / "sidecar" / "transcribe.py")
 
 
+def runtime():
+    """Microsoft's C++ runtime, beside python.exe, so a clean laptop needs nothing installed first.
+    Taken from the folder Microsoft provides for shipping with an application."""
+    studio = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio"
+    folders = sorted(studio.glob("*/*/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT"), key=lambda f: [int(n) for n in f.parents[1].name.split(".")])
+    if not folders:
+        sys.exit("The Visual C++ redistributable files were not found. Install the Visual Studio build tools.")
+    out = STAGE / "sidecar" / "python"
+    for file in folders[-1].glob("*.dll"):
+        shutil.copy2(file, out / file.name)
+    lacking = missing(out)
+    if lacking:
+        sys.exit("Not shipped: " + ", ".join(lacking))
+
+
 def models():
     manifest = {}
     for name, repo in MODELS.items():
@@ -82,5 +99,6 @@ def size(folder):
 if __name__ == "__main__":
     print(f"ffmpeg: {ffmpeg()} files, {size(STAGE / 'ffmpeg') / 1e6:.0f} MB", flush=True)
     python()
+    runtime()
     print(f"sidecar: {size(STAGE / 'sidecar') / 1e6:.0f} MB", flush=True)
     print(f"models: {models() / 1e9:.1f} GB", flush=True)

@@ -173,3 +173,24 @@ Tokens used for the checks: radii 12 cards / 8 controls / 6 chips, control heigh
 | 113 | Inline sizes | code | height:64px, min-width:16px, flex:1, display:contents | sizes outside the stylesheet | fixed: classes |
 | 114 | Unused icons | code | captions, style, position, export, film, prev, next on tabs and rows | not used any more | fixed: removed where unused |
 | 115 | Foot gap | css | 8px | none | ok |
+
+## Second pass: Settings tab, text size
+
+Request: the Position fields were cropped, Style and Position should be one tab called Settings, and all text was still too big.
+
+| # | Element | Type | Current | Problem | Fix |
+|---|---------|------|---------|---------|-----|
+| 116 | Inspector tabs | tab | Captions, Style, Position, Export | Style and Position are both "how the caption looks" | fixed: Captions, Settings, Export |
+| 117 | Position X and Y | number field | two boxes on one row, letter inside each | "650" and "−691" cut off in a 280px panel | fixed: one row each, X and Y as row labels, box takes the full width |
+| 118 | Position reset | icon button | one reset for both axes | resets X when you meant Y | fixed: one reset per row |
+| 119 | Position section | section header | own tab | far from Text | fixed: sits under Text in Settings |
+| 120 | Offset | row label | "Offset" over X and Y | not needed with one row each | fixed: removed |
+| 121 | Body text | type | 12px | still large for a dense tool | fixed: 11px |
+| 122 | Section titles | type | 13px | | fixed: 12px |
+| 123 | Captions on timeline, hints | type | 11px | | fixed: 10px for hints and ruler |
+| 124 | Page title | type | 18px | | fixed: 16px |
+| 125 | Top bar | layout | 40px | | fixed: 36px |
+| 126 | Inspector | layout | 280px | | fixed: 264px, labels 80px |
+| 127 | Tabs, panel head | layout | 36px | | fixed: 32px |
+| 128 | Section header, More | layout | 32px | | fixed: 28px |
+| 129 | Every other interactive control | all | as in rows 1–115 | re-checked at the new size: focus ring, hover, disabled, keyboard | ok |

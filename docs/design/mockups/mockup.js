@@ -98,7 +98,7 @@ function timeline({ selected = 3 } = {}) {
   </section>`;
 }
 
-const TABS = [["captions", "Captions"], ["style", "Style"], ["position", "Position"], ["export", "Export"]];
+const TABS = [["captions", "Captions"], ["settings", "Settings"], ["export", "Export"]];
 const tabs = (active) => `<div class="tabs" role="tablist" aria-label="Inspector">${TABS.map(([value, name]) =>
   `<button class="tab" role="tab" aria-selected="${value === active}" tabindex="${value === active ? 0 : -1}">${name}</button>`).join("")}</div>`;
 

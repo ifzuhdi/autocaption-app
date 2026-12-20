@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>08 Exporting</title>
+<title>06 Export</title>
 <!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
 <link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
 <link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
@@ -14,7 +14,7 @@
 </head>
 <body>
 <script>
-mock({ number: "08", title: "Exporting", note: "One thin bar and one line. When it finishes, the footer shows the file and Show in folder.", screen: (t) => `
+mock({ number: "06", title: "Export", note: "Export is a tab of the editor, so the last look stays in view. The top-bar Export button steps aside while this tab is open.", screen: (t) => `
   ${topbar(t, {
     left: fileName(),
     right: `<button class="btn ghost icon" aria-label="Undo" title="Undo (Ctrl+Z)">${icon("undo")}</button>
@@ -25,7 +25,7 @@ mock({ number: "08", title: "Exporting", note: "One thin bar and one line. When 
     <div class="main">${stage()}${timeline()}</div>
     <aside class="inspector">
       ${tabs("export")}
-      <div class="panel busy">
+      <div class="panel">
         ${section("Preset", `<div class="choices" role="radiogroup" aria-label="Preset">
           <div class="choice" role="radio" aria-checked="true" tabindex="0"><span class="radio"></span><div><b>Best quality</b><span>Source resolution, visually lossless H.264</span></div></div>
           <div class="choice" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><div><b>YouTube</b><span>Source resolution at YouTube's recommended bitrate</span></div></div>
@@ -34,8 +34,7 @@ mock({ number: "08", title: "Exporting", note: "One thin bar and one line. When 
           <div class="btns"><button class="btn">Change location</button></div>
           <p class="hint">Saved as a new file. The original is never changed.</p>`, { stack: true })}
       </div>
-      <div class="panel-foot" role="status"><div class="progress" role="progressbar" aria-label="Export progress" aria-valuenow="38" style="--v:38%"><i></i></div>
-        <div class="prog-line"><span>Exporting, about 2 minutes left</span><button class="btn">Cancel</button></div></div>
+      <div class="panel-foot"><button class="btn primary block">Export video</button></div>
     </aside>
   </div>` });
 </script>

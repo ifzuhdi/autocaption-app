@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>05 Editor, Style tab</title>
+<title>05 Editor, Settings tab</title>
 <!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
 <link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
 <link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
@@ -14,7 +14,7 @@
 </head>
 <body>
 <script>
-mock({ number: "05", title: "Editor, Style tab", note: "Sections with on/off switches. Reset shows on the row under the pointer (Size). Outline, shadow, motion and pauses wait behind More.", screen: (t) => `
+mock({ number: "05", title: "Editor, Settings tab", note: "Style and position in one tab. Sections with on/off switches; Reset shows on the row under the pointer (Size). Outline, shadow, motion and pauses wait behind More.", screen: (t) => `
   ${topbar(t, {
     left: fileName(),
     right: `<button class="btn ghost icon" aria-label="Undo" title="Undo (Ctrl+Z)">${icon("undo")}</button>
@@ -22,13 +22,16 @@ mock({ number: "05", title: "Editor, Style tab", note: "Sections with on/off swi
     end: `<button class="btn primary">Export</button>`,
   })}
   <div class="body">
-    <div class="main">${stage()}${timeline()}</div>
+    <div class="main">${stage({ grab: true })}${timeline()}</div>
     <aside class="inspector">
-      ${tabs("style")}
+      ${tabs("settings")}
       <div class="panel">
         <div class="lead">${row("Only selected", toggle(false, "Change only the selected captions"))}</div>
         ${section("Template", '<div class="ctrl">' + select("Travel bold (default)") + '<button class="btn sm">Apply</button></div><div class="ctrl"><div class="field line placeholder">New template name</div><button class="btn sm">Save</button></div>', { stack: true, actions: '<span class="menu-wrap"><button class="btn ghost icon sm" aria-label="More template actions" aria-haspopup="menu">' + icon("more") + '</button></span>' })}
         ${section("Text", row("Font", select("Arial")) + row("Size (px)", slider(64, 16, 300), { hover: true }) + row("Bold", toggle(true, "Bold")) + row("Uppercase", toggle(false, "Uppercase")) + row("Colour", swatch("color")))}
+        ${section("Position", row("X", '<span class="num axis" role="spinbutton" tabindex="0" aria-label="Position X" aria-valuenow="0"><span>0</span></span>') + row("Y", '<span class="num axis" role="spinbutton" tabindex="0" aria-label="Position Y" aria-valuenow="-691"><span>−691</span></span>')
+          + row("Place", seg("Place", ["Top", "Middle", "Bottom"], "Bottom"))
+          + '<p class="hint row-hint">Drag a number, or the caption on the video. Shift is slower</p>')}
         ${section("Spoken word", row("Colour", swatch("highlight")) + row("Size (%)", slider(110, 100, 150)), { on: true })}
         ${section("Box", row("Colour", swatch("box")) + row("Opacity (%)", slider(60, 0, 100)), { on: false, closed: true })}
         <details class="more"><summary>More<span class="sub">Outline, shadow, motion, lines, pauses</span>${icon("chevron")}</summary></details>

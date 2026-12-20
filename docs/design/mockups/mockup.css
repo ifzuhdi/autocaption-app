@@ -144,7 +144,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .num { width: 48px; height: 24px; flex: none; padding: 0 4px; border: 1px solid transparent; border-radius: var(--radius-control); background: var(--fill);
   font: 400 var(--text-label) var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
 .num.axis { width: auto; flex: 1; display: flex; align-items: center; gap: 8px; cursor: ew-resize; }
-.num.axis b { font: 500 var(--text-caption) var(--sans); color: var(--text-2); }
 .num.axis span { flex: 1; text-align: right; }
 .slider { flex: 1; min-width: 0; height: 12px; position: relative; }
 .slider::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 2px; background: var(--fill-hover); }

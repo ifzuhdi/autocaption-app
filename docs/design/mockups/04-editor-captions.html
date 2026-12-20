@@ -19,7 +19,7 @@ mock({ number: "04", title: "Editor, Captions tab", note: "Caption mode moves he
     left: fileName(),
     right: `<button class="btn ghost icon" aria-label="Undo" title="Undo (Ctrl+Z)">${icon("undo")}</button>
       <button class="btn ghost icon" aria-label="Redo" title="Redo (Ctrl+Y)">${icon("redo")}</button><span class="rule"></span>`,
-    end: `<button class="btn primary">${icon("export")}Export</button>`,
+    end: `<button class="btn primary">Export</button>`,
   })}
   <div class="body">
     <div class="main">${stage()}${timeline()}</div>
@@ -31,9 +31,9 @@ mock({ number: "04", title: "Editor, Captions tab", note: "Caption mode moves he
         ${section("Words", `<div class="words">${"Just before sunrise we reached the crater".split(" ").map((w) => `<button class="word">${w}</button>`).join("")}<button class="word unsure picked">rim</button><button class="word">of</button><button class="word">Rinjani.</button></div>
           <div class="btns"><button class="btn sm" title="Ctrl+B">Split at playhead</button><button class="btn sm" title="Ctrl+M">Merge with next</button><button class="btn sm">Delete</button></div>`, { stack: true })}
         ${section("Fix “rim”", `<div class="field line">rim</div><div class="btns"><button class="btn sm">Replace everywhere</button><button class="btn sm">Add to names list</button></div>`, { stack: true })}
-        ${section("Wrong language?", row("Language", select("German")) + '<div class="btns row-hint"><button class="btn">Transcribe this caption again</button></div>', { closed: true })}
+        ${section("Caption language", row("Language", select("German")) + '<div class="btns row-hint"><button class="btn">Transcribe this caption again</button></div>', { closed: true })}
       </div>
-      <div class="panel-foot"><button class="btn ghost">Transcribe the whole video again</button></div>
+      <div class="panel-foot"><button class="btn ghost">Transcribe again</button></div>
     </aside>
   </div>` });
 </script>

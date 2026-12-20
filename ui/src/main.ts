@@ -75,7 +75,6 @@ function showStart() {
   player?.destroy();
   player = null;
   drop = h("div", { class: "drop" },
-    h("span", { class: "badge" }, icon("upload", 22)),
     h("h2", {}, "Drop your finished video here"),
     h("p", {}, "An export from DaVinci Resolve. Nothing leaves this laptop."),
     h("button", { class: "primary", onclick: pickVideo }, "Choose a video"));

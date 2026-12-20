@@ -119,7 +119,7 @@ export function positionTab({ style, change, width, height, preview }: StyleOpti
       row("Position", [axis("Position X", "X", width, (style.x - 0.5) * width, (px) => ({ x: px / width + 0.5 })), axis("Position Y", "Y", height, (0.5 - style.y) * height, (px) => ({ y: 0.5 - px / height }))],
         () => change({ x: DEFAULT_STYLE.x, y: DEFAULT_STYLE.y })),
       row("Place", place),
-      note("Drag a number sideways, Shift for fine steps, or drag the caption on the video."),
+      note("Drag a number, or the caption on the video. Shift is slower."),
     ]),
   ];
 }

@@ -31,8 +31,8 @@ const DEFAULT_PAUSE = 3;
 /** Whether the advanced settings are shown; kept while the panel is rebuilt after each change. */
 let more = false;
 
-/** The Style tab: text, spoken word and box, with outline, shadow, motion, lines and pauses behind More. */
-export function styleTab({ style, fonts, change, lineChars, changeLineChars, pause, changePause, single, width, height }: StyleOptions): Node[] {
+/** The Settings tab: text, position, spoken word and box, with outline, shadow, motion, lines and pauses behind More. */
+export function styleTab({ style, fonts, change, lineChars, changeLineChars, pause, changePause, single, width, height, preview }: StyleOptions): Node[] {
   const reset = (...keys: (keyof Style)[]) => () => change(Object.fromEntries(keys.map((k) => [k, DEFAULT_STYLE[k]])) as Partial<Style>);
   const slider = (label: string, key: keyof Style, min: number, max: number) =>
     row(label, sliderField(label, String(key), Number(style[key]), min, max, (value) => change({ [key]: value })), reset(key));
@@ -52,6 +52,7 @@ export function styleTab({ style, fonts, change, lineChars, changeLineChars, pau
       toggle("Uppercase", "uppercase"),
       colour("Colour", "color"),
     ]),
+    positionSection({ style, change, width, height, preview }),
     section("Spoken word", [
       colour("Colour", "highlight_color"),
       slider("Size (%)", "highlight_scale", 100, 150),
@@ -76,8 +77,8 @@ function moreSection(parts: (Node | false)[]): Node {
     ...parts);
 }
 
-/** The Position tab: X and Y in the video's own pixels, and Top, Middle, Bottom. */
-export function positionTab({ style, change, width, height, preview }: StyleOptions): Node[] {
+/** The Position section: X and Y in the video's own pixels, and Top, Middle, Bottom. */
+function positionSection({ style, change, width, height, preview }: Pick<StyleOptions, "style" | "change" | "width" | "height" | "preview">): Node {
   /** Position as DaVinci shows it: pixels from the centre, up is positive. Type it, or drag
    * sideways on the number (hold Shift to go slowly). */
   const axis = (label: string, letter: string, size: number, value: number, patch: (pixels: number) => Partial<Style>) => {
@@ -85,7 +86,7 @@ export function positionTab({ style, change, width, height, preview }: StyleOpti
     const clamp = (v: number) => Math.round(Math.max(-size / 2, Math.min(size / 2, v)));
     const commit = () => { if (Number.isFinite(input.valueAsNumber)) change(patch(clamp(input.valueAsNumber))); };
     input.addEventListener("change", commit);
-    const box = h("span", { class: "axis" }, h("b", {}, letter), input);
+    const box = h("span", { class: "axis" }, input);
     box.addEventListener("pointerdown", (down) => {
       if (down.target === input && document.activeElement === input) return;
       const from = input.valueAsNumber || 0;
@@ -113,12 +114,10 @@ export function positionTab({ style, change, width, height, preview }: StyleOpti
   const places = [["Top", 0.16], ["Middle", 0.55], ["Bottom", 0.82]] as const;
   const place = h("div", { class: "segmented wide", role: "group", "aria-label": "Place" }, ...places.map(([name, y]) =>
     h("button", { type: "button", "aria-checked": String(Math.abs(style.y - y) < 0.001), role: "radio", onclick: () => change({ x: 0.5, y }) }, name)));
-  return [
-    section("Position", [
-      row("Offset", [axis("Position X", "X", width, (style.x - 0.5) * width, (px) => ({ x: px / width + 0.5 })), axis("Position Y", "Y", height, (0.5 - style.y) * height, (px) => ({ y: 0.5 - px / height }))],
-        () => change({ x: DEFAULT_STYLE.x, y: DEFAULT_STYLE.y })),
-      row("Place", place),
-      note("Drag a number, or the caption on the video. Shift is slower."),
-    ]),
-  ];
+  return section("Position", [
+    row("X", axis("Position X", "X", width, (style.x - 0.5) * width, (px) => ({ x: px / width + 0.5 })), () => change({ x: DEFAULT_STYLE.x })),
+    row("Y", axis("Position Y", "Y", height, (0.5 - style.y) * height, (px) => ({ y: 0.5 - px / height })), () => change({ y: DEFAULT_STYLE.y })),
+    row("Place", place),
+    note("Drag a number, or the caption on the video. Shift is slower."),
+  ]);
 }

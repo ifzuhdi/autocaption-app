@@ -6,7 +6,7 @@ import { createExportPanel } from "./export";
 import { icon } from "./icons";
 import { progressCard } from "./job";
 import { createOverlay } from "./overlay";
-import { positionTab, styleTab } from "./style-panel";
+import { styleTab } from "./style-panel";
 import { templatePanel } from "./template-panel";
 import type { Player } from "./player";
 import { createTimeline } from "./timeline";
@@ -15,8 +15,8 @@ import type { Caption, Mode, Opened, Style, Template, View } from "./types";
 
 interface Callbacks { onBack: () => void; onTranscribe: () => void; onError: (e: unknown) => void }
 
-type Tab = "captions" | "style" | "position" | "export";
-const TABS: [Tab, string][] = [["captions", "Captions"], ["style", "Style"], ["position", "Position"], ["export", "Export"]];
+type Tab = "captions" | "settings" | "export";
+const TABS: [Tab, string][] = [["captions", "Captions"], ["settings", "Settings"], ["export", "Export"]];
 
 /** The editor page: preview, one caption track and the inspector. */
 export function createEditor(video: Opened, first: View, player: Player, go: Callbacks) {
@@ -237,7 +237,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
 
     if (tab === "export") { panel.replaceChildren(exporter.body); foot.replaceChildren(exporter.foot); }
     else {
-      panel.replaceChildren(...(tab === "captions" ? captionsTab() : tab === "style" ? [only, ...(onlySelected ? [] : [templates.element]), ...styleTab(options)] : positionTab(options)));
+      panel.replaceChildren(...(tab === "captions" ? captionsTab() : [only, ...(onlySelected ? [] : [templates.element]), ...styleTab(options)]));
       foot.replaceChildren(...(tab === "captions" ? [h("button", { class: "ghost", onclick: go.onTranscribe }, "Transcribe again")] : []));
     }
     panel.scrollTop = scroll;

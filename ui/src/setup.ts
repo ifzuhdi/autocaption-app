@@ -1,16 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { h } from "./dom";
+import { h, MODE_NAMES, segmented } from "./dom";
 import { progressCard } from "./job";
 import type { Library, Mode, Opened, View } from "./types";
 
 interface Callbacks { onDone: (view: View) => void; onBack: () => void; onError: (e: unknown) => void }
 
-const MODES: [Mode, string, string][] = [
-  ["word", "One word", "Each word appears as it is spoken"],
-  ["three", "Up to three words", "Short groups that break at natural pauses"],
-  ["sentence", "Sentences", "Whole phrases on at most two lines"],
-];
+const HINTS: Record<Mode, string> = {
+  word: "Each word appears as it is spoken",
+  three: "Short groups that break at natural pauses",
+  sentence: "Whole phrases on at most two lines",
+};
 
 /** Choose how captions should look like, then transcribe. */
 export function showSetup(video: Opened, done: Callbacks): HTMLElement {
@@ -35,7 +35,7 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
   const lines = (box: HTMLTextAreaElement) => box.value.split("\n").map((l) => l.trim()).filter(Boolean);
   const videoNames = h("textarea", { rows: 3, "aria-label": "Names and terms in this video", placeholder: "One per line" });
   const alwaysNames = h("textarea", { rows: 3, "aria-label": "Always include", placeholder: "One per line" });
-  const tooLong = h("p", { style: "color:var(--unsure)" });
+  const tooLong = h("p", { class: "warning" });
   // The model reads only about the first 600 letters of the list.
   const measure = () => {
     tooLong.textContent = [...lines(alwaysNames), ...lines(videoNames)].join(", ").length > 600 ? "This list is too long for the model to use all of it while listening. Every name is still used to correct spelling afterwards." : "";
@@ -62,11 +62,12 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
     }
   }
 
+  const modeHint = h("p", { class: "hint" }, HINTS[mode]);
+  const modes = segmented("Caption mode", MODE_NAMES as [Mode, string][], mode, (value) => { mode = value; modeHint.textContent = HINTS[value]; return true; }, true);
   const form = h("div", { class: "card" },
     h("h2", {}, "How should captions appear?"),
-    ...MODES.map(([value, name, hint]) => h("label", { class: "row" },
-      h("span", {}, h("b", { style: "font-weight:500;color:var(--text)" }, name), h("br"), hint),
-      h("input", { type: "radio", name: "mode", value, checked: value === mode, onchange: () => { mode = value; } }))),
+    modes.element,
+    modeHint,
     video.view && h("p", { class: "muted" }, "Transcribing again replaces every caption and edit for this video."),
     select("Language", [["en", "English"], ["de", "German"], ["id", "Indonesian"], ["mixed", "Mixed"]], (v) => { language = v; }),
     select("Model", [["accurate", "Accurate"], ["fast", "Faster draft"]], (v) => { model = v; say(); }),
@@ -82,8 +83,7 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
     void invoke<Library>("template_library", { change: { do: "list" } }).then((library) => {
       const name = video.media.vertical ? library.vertical : library.horizontal;
       const preferred = library.all.find((t) => t.name === name)?.mode;
-      const radio = preferred && form.querySelector<HTMLInputElement>(`input[value="${preferred}"]`);
-      if (preferred && radio) { mode = preferred; radio.checked = true; }
+      if (preferred) { mode = preferred; modes.set(preferred); modeHint.textContent = HINTS[preferred]; }
     }, done.onError);
   }
   return screen;

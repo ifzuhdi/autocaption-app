@@ -6,7 +6,7 @@ export function createPlayer(src: string, fps: number) {
   const video = h("video", { src, preload: "auto", "aria-label": "Video preview" });
   const overlay = h("canvas", { "aria-hidden": "true" });
   const frame = h("div", { class: "frame" }, video, overlay);
-  const seek = h("input", { class: "seek", type: "range", min: "0", max: "1", step: "0.001", value: "0", "aria-label": "Position" });
+  const seek = h("input", { class: "seek", type: "range", min: "0", max: "1", step: "0.001", value: "0", "aria-label": "Seek" });
   const play = h("button", { class: "icon", "aria-label": "Play", title: "Play (Space)", onclick: () => toggle() }, icon("play"));
   // The timecode sits above the picture; the transport keeps the play button, the bar and the length.
   const time = h("span", {}), of = h("span", { class: "of" });

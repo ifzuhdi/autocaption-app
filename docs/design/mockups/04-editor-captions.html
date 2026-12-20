@@ -27,7 +27,7 @@ mock({ number: "04", title: "Editor, Captions tab", note: "Caption mode moves he
       ${tabs("captions")}
       <div class="panel">
         <div class="lead"><span class="label">Caption mode</span>${seg("Caption mode", ["Word", "3 words", "Sentence"], "Sentence")}</div>
-        ${section("Text", '<div class="field" style="height:64px">Just before sunrise we reached the crater rim of Rinjani.</div>', { stack: true })}
+        ${section("Caption text", '<div class="field tall">Just before sunrise we reached the crater rim of Rinjani.</div>', { stack: true })}
         ${section("Words", `<div class="words">${"Just before sunrise we reached the crater".split(" ").map((w) => `<button class="word">${w}</button>`).join("")}<button class="word unsure picked">rim</button><button class="word">of</button><button class="word">Rinjani.</button></div>
           <div class="btns"><button class="btn sm" title="Ctrl+B">Split at playhead</button><button class="btn sm" title="Ctrl+M">Merge with next</button><button class="btn sm">Delete</button></div>`, { stack: true })}
         ${section("Fix “rim”", `<div class="field line">rim</div><div class="btns"><button class="btn sm">Replace everywhere</button><button class="btn sm">Add to names list</button></div>`, { stack: true })}

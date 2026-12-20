@@ -24,7 +24,7 @@ export function createTimeline(options: Options) {
   const scroll = h("div", { class: "scroll" }, track);
   const tools = h("div", { class: "tools" });
   /** Where the editor puts its own tools: after the label, before zoom. */
-  const slot = h("span", { style: "display:contents" });
+  const slot = h("span", { class: "contents" });
   const legend = h("div", { class: "legend" },
     h("span", {}, h("i", { class: "unsure" }), "Unsure word"), h("span", {}, h("i", { class: "held" }), "Held through a pause"), h("span", {}, h("i", { class: "own" }), "Styled on its own"));
   const element = h("div", { class: "timeline" }, tools, scroll, legend);

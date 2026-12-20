@@ -3,7 +3,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { row, section, selectField, switchButton } from "./controls";
 import { h, MODE_NAMES, segmented } from "./dom";
 import { createExportPanel } from "./export";
-import { icon, type IconName } from "./icons";
+import { icon } from "./icons";
 import { progressCard } from "./job";
 import { createOverlay } from "./overlay";
 import { positionTab, styleTab } from "./style-panel";
@@ -16,7 +16,7 @@ import type { Caption, Mode, Opened, Style, Template, View } from "./types";
 interface Callbacks { onBack: () => void; onTranscribe: () => void; onError: (e: unknown) => void }
 
 type Tab = "captions" | "style" | "position" | "export";
-const TABS: [Tab, string, IconName][] = [["captions", "Captions", "captions"], ["style", "Style", "style"], ["position", "Position", "position"], ["export", "Export", "export"]];
+const TABS: [Tab, string][] = [["captions", "Captions"], ["style", "Style"], ["position", "Position"], ["export", "Export"]];
 
 /** The editor page: preview, one caption track and the inspector. */
 export function createEditor(video: Opened, first: View, player: Player, go: Callbacks) {
@@ -50,7 +50,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   const panel = h("div", { class: "panel" });
   const foot = h("div", { class: "panel-foot" });
   const exporter = createExportPanel(video, go.onError);
-  const tabButtons = TABS.map(([name, label, glyph]) => h("button", { class: "tab", type: "button", role: "tab", "data-key": `tab-${name}`, onclick: () => choose(name) }, icon(glyph, 14), label));
+  const tabButtons = TABS.map(([name, label]) => h("button", { class: "tab", type: "button", role: "tab", "data-key": `tab-${name}`, onclick: () => choose(name) }, label));
   const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Inspector" }, ...tabButtons);
   tabs.addEventListener("keydown", (e) => {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -121,13 +121,14 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     tab = "captions";
     render();
   }
-  const count = h("span", { class: "muted mono", style: "min-width:16px;text-align:center" });
+  const count = h("span", { class: "count mono" });
   timeline.slot.append(
-    h("button", { class: "ghost", title: "Add a caption at the playhead", onclick: addCaption }, icon("plus"), "Add caption"),
+    h("button", { class: "ghost", title: "Add a caption at the playhead", onclick: addCaption }, "Add caption"),
     h("span", { class: "spacer" }),
-    h("button", { class: "ghost", title: "Previous uncertain word ([)", onclick: () => jump(-1) }, icon("prev"), "Unsure"),
+    h("span", { class: "label" }, "Unsure"),
+    h("button", { class: "ghost icon", "aria-label": "Previous unsure word", title: "Previous unsure word ([)", onclick: () => jump(-1) }, icon("prev")),
     count,
-    h("button", { class: "ghost", title: "Next uncertain word (])", onclick: () => jump(1) }, "Unsure", icon("next")));
+    h("button", { class: "ghost icon", "aria-label": "Next unsure word", title: "Next unsure word (])", onclick: () => jump(1) }, icon("next")));
 
   /** The fix for the word picked in the caption panel: replace it everywhere or add it to the names list. */
   function wordTools(): Node | false {
@@ -168,16 +169,16 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     const lead = h("div", { class: "lead" }, h("span", { class: "label" }, "Caption mode"), modes.element);
     const picked = chosen();
     if (!picked.length) return [lead, h("p", { class: "empty" }, "Select a caption on the timeline to edit it.")];
-    const remove = h("button", { class: "sm", title: "Delete", onclick: () => void edit({ do: "delete", ids: picked.map((c) => c.id) }) }, "Delete");
+    const remove = h("button", { class: "sm", onclick: () => void edit({ do: "delete", ids: picked.map((c) => c.id) }) }, "Delete");
     if (picked.length > 1) return [lead, section(`${picked.length} captions selected`, [h("div", { class: "buttons" }, remove)], { stack: true, key: "Selected" })];
     const [c] = picked;
-    const text = h("textarea", { rows: 3, value: c.text, "aria-label": "Caption text", style: "height:64px" });
+    const text = h("textarea", { rows: 3, value: c.text, "aria-label": "Caption text" });
     const commit = () => { if (text.value.trim() !== c.text) void edit({ do: "set_text", id: c.id, text: text.value }); };
     text.addEventListener("change", commit);
     text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); text.blur(); } });
     return [
       lead,
-      section("Text", [text], { stack: true }),
+      section("Caption text", [text], { stack: true, key: "Caption text" }),
       section("Words", [
         h("div", { class: "words" }, ...c.words.map((w, i) => h("button", {
           class: `${w.confidence < 0.5 ? "unsure" : ""}${picked_word && w.text === picked_word ? " picked" : ""}`,

@@ -47,24 +47,23 @@ export function styleTab({ style, fonts, change, lineChars, changeLineChars, pau
   return [
     section("Text", [
       row("Font", selectField("Font", "font", fontNames, style.font, (value) => change({ font: value })), reset("font")),
-      slider("Size", "size", 16, 300),
+      slider("Size (px)", "size", 16, 300),
       toggle("Bold", "bold"),
       toggle("Uppercase", "uppercase"),
       colour("Colour", "color"),
     ]),
     section("Spoken word", [
       colour("Colour", "highlight_color"),
-      slider("Size %", "highlight_scale", 100, 150),
+      slider("Size (%)", "highlight_scale", 100, 150),
       note("Shows with three words or sentences."),
     ], { on: onOff("highlight_on"), key: "Spoken word" }),
-    section("Box", [colour("Colour", "box_color"), slider("Opacity %", "box_opacity", 0, 100)], { on: onOff("box_on"), key: "Box", collapsed: !style.box_on }),
+    section("Box", [colour("Colour", "box_color"), slider("Opacity (%)", "box_opacity", 0, 100)], { on: onOff("box_on"), key: "Box", collapsed: !style.box_on }),
     moreSection([
-      section("Outline", [colour("Colour", "outline_color"), slider("Thickness", "outline", 0, 30)]),
-      section("Shadow", [colour("Colour", "shadow_color"), slider("Distance", "shadow_distance", 0, 40), slider("Softness", "shadow_blur", 0, 30)]),
+      section("Outline", [colour("Colour", "outline_color"), slider("Thickness (px)", "outline", 0, 30)]),
+      section("Shadow", [colour("Colour", "shadow_color"), slider("Distance (px)", "shadow_distance", 0, 40), slider("Softness (px)", "shadow_blur", 0, 30)]),
       section("Motion", [row("Entrance", selectField("Entrance", "animation",
         [["none", "None"], ["fade", "Fade"], ["pop", "Pop"], ["slide_up", "Slide up"]], style.animation, (value) => change({ animation: value as Style["animation"] })), reset("animation"))]),
-      !single && section("Lines", [row("Line width", sliderField("Line width", "line-chars", lineChars, 8, 80, (value) => changeLineChars(Math.round(value))), () => changeLineChars(defaultChars)),
-        note("Letters on a line before it breaks.")]),
+      !single && section("Lines", [row("Line width (chars)", sliderField("Line width, characters", "line-chars", lineChars, 8, 80, (value) => changeLineChars(Math.round(value))), () => changeLineChars(defaultChars))]),
       !single && section("Pauses", [row("Clear after (s)", sliderField("Clear after, seconds", "pause", pause, 0, 30, changePause, 0.5), () => changePause(DEFAULT_PAUSE))]),
     ]),
   ];
@@ -116,7 +115,7 @@ export function positionTab({ style, change, width, height, preview }: StyleOpti
     h("button", { type: "button", "aria-checked": String(Math.abs(style.y - y) < 0.001), role: "radio", onclick: () => change({ x: 0.5, y }) }, name)));
   return [
     section("Position", [
-      row("Position", [axis("Position X", "X", width, (style.x - 0.5) * width, (px) => ({ x: px / width + 0.5 })), axis("Position Y", "Y", height, (0.5 - style.y) * height, (px) => ({ y: 0.5 - px / height }))],
+      row("Offset", [axis("Position X", "X", width, (style.x - 0.5) * width, (px) => ({ x: px / width + 0.5 })), axis("Position Y", "Y", height, (0.5 - style.y) * height, (px) => ({ y: 0.5 - px / height }))],
         () => change({ x: DEFAULT_STYLE.x, y: DEFAULT_STYLE.y })),
       row("Place", place),
       note("Drag a number, or the caption on the video. Shift is slower."),

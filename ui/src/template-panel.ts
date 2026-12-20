@@ -68,7 +68,7 @@ export function templatePanel({ vertical, apply, onError }: Options) {
 
   function render() {
     if (!library.all.some((t) => t.name === current)) current = library[shape] ?? library.all[0]?.name ?? "";
-    const name = h("input", { type: "text", value: "", "aria-label": "Name for a new template", placeholder: "Name for a new template", "data-key": "template-name" });
+    const name = h("input", { type: "text", value: "", "aria-label": "New template name", placeholder: "New template name", "data-key": "template-name" });
     const chosen = library.all.find((t) => t.name === current);
     const typed = () => name.value.trim();
     const names = library.all.map((t): [string, string] => [t.name, `${t.name}${library[shape] === t.name ? " (default)" : ""}`]);

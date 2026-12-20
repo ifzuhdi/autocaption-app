@@ -21,7 +21,6 @@ const PATHS = {
   minus: '<path d="M5 12h14"/>',
   prev: '<path d="m15 18-6-6 6-6"/>',
   next: '<path d="m9 18 6-6-6-6"/>',
-  film: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>',
   upload: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
   folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
@@ -58,7 +57,7 @@ function stage({ caption = true, transport = true, time = "00:00:17:01", seek = 
     <div class="video size${caption ? " move" : ""}"><img src="assets/${caption ? "frame-caption" : "frame"}.svg" alt="Video preview">${grab ? '<span class="grab" title="Drag to move the captions"></span>' : ""}</div>
     ${transport ? `<div class="transport size">
       <button class="btn icon" aria-label="Play" title="Play (Space)">${icon("play")}</button>
-      <div class="seek" role="slider" aria-label="Position" aria-valuenow="${seek}" tabindex="0" style="--v:${seek}%"><i></i></div>
+      <div class="seek" role="slider" aria-label="Seek" aria-valuenow="${seek}" tabindex="0" style="--v:${seek}%"><i></i></div>
       <span class="time mono">0:27</span>
     </div>` : `<div class="transport size"></div>`}
   </section>`;
@@ -78,11 +77,12 @@ function timeline({ selected = 3 } = {}) {
   return `<section class="timeline" aria-label="Caption timeline">
     <div class="tl-tools">
       <span class="label">Captions</span>
-      <button class="btn ghost">${icon("plus")}Add caption</button>
+      <button class="btn ghost">Add caption</button>
       <span class="spacer"></span>
-      <button class="btn ghost" title="Previous uncertain word ([)">${icon("prev")}Unsure</button>
+      <span class="label">Unsure</span>
+      <button class="btn ghost icon" aria-label="Previous unsure word" title="Previous unsure word ([)">${icon("prev")}</button>
       <span class="count mono">2</span>
-      <button class="btn ghost" title="Next uncertain word (])">Unsure${icon("next")}</button>
+      <button class="btn ghost icon" aria-label="Next unsure word" title="Next unsure word (])">${icon("next")}</button>
       <span class="rule"></span>
       <button class="btn ghost icon" aria-label="Zoom out">${icon("minus")}</button>
       <button class="btn ghost icon" aria-label="Zoom in">${icon("plus")}</button>
@@ -100,7 +100,7 @@ function timeline({ selected = 3 } = {}) {
 
 const TABS = [["captions", "Captions"], ["style", "Style"], ["position", "Position"], ["export", "Export"]];
 const tabs = (active) => `<div class="tabs" role="tablist" aria-label="Inspector">${TABS.map(([value, name]) =>
-  `<button class="tab" role="tab" aria-selected="${value === active}" tabindex="${value === active ? 0 : -1}">${icon(value, 14)}${name}</button>`).join("")}</div>`;
+  `<button class="tab" role="tab" aria-selected="${value === active}" tabindex="${value === active ? 0 : -1}">${name}</button>`).join("")}</div>`;
 
 /** A section with a header row: title, an optional on/off switch, and a chevron to collapse. */
 const section = (title, body, { on, closed = false, stack = false, actions = "" } = {}) => `<div class="sec${closed ? " closed" : ""}">

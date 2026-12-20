@@ -68,7 +68,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stage .size { --w: min(calc(100cqw - 48px), calc((100cqh - 88px) * 16 / 9)); width: var(--w); }
 .timecode { display: flex; justify-content: center; gap: 8px; font-size: var(--text-body); }
 .timecode .of { color: var(--on-stage-2); }
-.video { aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; position: relative; }
+.video { aspect-ratio: 16 / 9; border-radius: var(--radius-chip); overflow: hidden; position: relative; }
 .video img { display: block; width: 100%; height: 100%; }
 .video.move { cursor: move; }
 .transport { display: flex; align-items: center; gap: 12px; height: 24px; }
@@ -208,7 +208,7 @@ details.more summary .sub { flex: 1; font-size: var(--text-caption); font-weight
 /* Start screen. */
 .start { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 32px; }
 .drop { width: 640px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
-  border: 1px dashed var(--line-strong); border-radius: var(--radius-card); background: var(--surface); transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-card); transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
 .drop h2 { font-size: var(--text-title); font-weight: 600; }
 .drop p { color: var(--text-2); margin-bottom: 16px; }
 .recent { width: 640px; display: flex; flex-direction: column; gap: 4px; }

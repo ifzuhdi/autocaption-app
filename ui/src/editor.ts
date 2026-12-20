@@ -50,7 +50,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   const panel = h("div", { class: "panel" });
   const foot = h("div", { class: "panel-foot" });
   const exporter = createExportPanel(video, go.onError);
-  const tabButtons = TABS.map(([name, label, glyph]) => h("button", { class: "tab", type: "button", role: "tab", "data-key": `tab-${name}`, onclick: () => choose(name) }, icon(glyph), label));
+  const tabButtons = TABS.map(([name, label, glyph]) => h("button", { class: "tab", type: "button", role: "tab", "data-key": `tab-${name}`, onclick: () => choose(name) }, icon(glyph, 14), label));
   const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Inspector" }, ...tabButtons);
   tabs.addEventListener("keydown", (e) => {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -171,7 +171,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     const remove = h("button", { class: "sm", title: "Delete", onclick: () => void edit({ do: "delete", ids: picked.map((c) => c.id) }) }, "Delete");
     if (picked.length > 1) return [lead, section(`${picked.length} captions selected`, [h("div", { class: "buttons" }, remove)], { stack: true, key: "Selected" })];
     const [c] = picked;
-    const text = h("textarea", { rows: 3, value: c.text, "aria-label": "Caption text", style: "height:76px" });
+    const text = h("textarea", { rows: 3, value: c.text, "aria-label": "Caption text", style: "height:64px" });
     const commit = () => { if (text.value.trim() !== c.text) void edit({ do: "set_text", id: c.id, text: text.value }); };
     text.addEventListener("change", commit);
     text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); text.blur(); } });

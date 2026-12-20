@@ -90,7 +90,7 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
   return h("div", { class: "screen" },
     topbar({ back: done.onBack, left: fileName(video.name, `${video.media.width}×${video.media.height}`) }),
     h("div", { class: "body" },
-      h("div", { class: "main" }, h("div", { class: "stage", style: "flex:1" }, player.timecode, player.frame, h("div", { style: "height:56px;flex:none" }))),
+      h("div", { class: "main" }, h("div", { class: "stage", style: "flex:1" }, player.timecode, player.frame, h("div", { style: "height:40px;flex:none" }))),
       h("aside", { class: "inspector", style: "grid-row:auto;grid-column:auto" },
         h("div", { class: "panel-head" }, h("h2", {}, "Captions")), panel, foot)));
 }

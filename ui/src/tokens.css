@@ -47,12 +47,12 @@
   /* Type: Inter for the interface, JetBrains Mono for numbers and timecodes. */
   --sans: "Inter", system-ui, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", Consolas, monospace;
-  --text-caption: 11px; --text-label: 12px; --text-body: 13px; --text-section: 15px; --text-title: 20px;
+  --text-caption: 11px; --text-label: 11px; --text-body: 12px; --text-section: 13px; --text-title: 18px;
   --leading: 1.45; --tracking-heading: -0.01em;
 
   /* Shape and space: an 8 px grid. */
-  --radius-card: 12px; --radius-control: 8px; --radius-chip: 6px;
-  --control: 32px; --topbar: 48px; --inspector: 320px; --row-label: 110px;
+  --radius-card: 12px; --radius-control: 6px; --radius-chip: 4px;
+  --control: 24px; --topbar: 40px; --inspector: 280px; --row-label: 88px;
 
   /* Motion: short ease-out fades and a slight scale, never a bounce. */
   --ease: cubic-bezier(.2,0,0,1); --fast: 150ms; --slow: 200ms;

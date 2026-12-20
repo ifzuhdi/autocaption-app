@@ -24,6 +24,7 @@ const PATHS = {
   film: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>',
   upload: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
   folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
   mark: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 15h5M13 15h5"/>',
 };
@@ -99,11 +100,11 @@ function timeline({ selected = 3 } = {}) {
 
 const TABS = [["captions", "Captions"], ["style", "Style"], ["position", "Position"], ["export", "Export"]];
 const tabs = (active) => `<div class="tabs" role="tablist" aria-label="Inspector">${TABS.map(([value, name]) =>
-  `<button class="tab" role="tab" aria-selected="${value === active}" tabindex="${value === active ? 0 : -1}">${icon(value)}${name}</button>`).join("")}</div>`;
+  `<button class="tab" role="tab" aria-selected="${value === active}" tabindex="${value === active ? 0 : -1}">${icon(value, 14)}${name}</button>`).join("")}</div>`;
 
 /** A section with a header row: title, an optional on/off switch, and a chevron to collapse. */
-const section = (title, body, { on, closed = false, stack = false } = {}) => `<div class="sec${closed ? " closed" : ""}">
-  <div class="sec-head"><h3>${title}</h3>${on === undefined ? "" : `<button class="switch" role="switch" aria-checked="${on}" aria-label="${title}"></button>`}
+const section = (title, body, { on, closed = false, stack = false, actions = "" } = {}) => `<div class="sec${closed ? " closed" : ""}">
+  <div class="sec-head"><h3>${title}</h3>${actions}${on === undefined ? "" : `<button class="switch" role="switch" aria-checked="${on}" aria-label="${title}"></button>`}
     <button class="chev" aria-expanded="${!closed}" aria-label="${closed ? "Show" : "Hide"} ${title}">${icon("chevron")}</button></div>
   <div class="sec-body${stack ? " stack" : ""}">${body}</div></div>`;
 

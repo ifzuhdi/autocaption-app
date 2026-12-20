@@ -109,8 +109,11 @@ pub fn build(captions: &[Shown], look: &Style, width: u32, height: u32, mode: Mo
                 sheet.event(0, from, to, &format!("B{id}"), &place(x, y, s.animation, true, unit), &plain);
             }
             if shadowed {
-                let d = s.shadow_distance * unit;
-                let tags = format!("{}\\blur{:.2}", place(x + d, y + d, s.animation, true, unit), s.shadow_blur * unit);
+                // The shadow is cast by the letters alone: libass softens only the rim of an
+                // outlined shape, which leaves a hard dark copy inside. It is pushed out by
+                // the outline's width so it still shows past it.
+                let d = s.shadow_distance * unit + edge;
+                let tags = format!("{}\\bord0\\blur{:.2}", place(x + d, y + d, s.animation, true, unit), s.shadow_blur * unit);
                 sheet.event(1, from, to, &format!("S{id}"), &tags, &plain);
             }
             for (step, stretch) in cuts.windows(2).enumerate() {

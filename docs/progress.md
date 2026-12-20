@@ -71,6 +71,8 @@ The tickets name no milestones, so these follow the build order in the engineeri
 
 **QA after M6 (tickets 25, 26), 2026-12-19:** the installer was run into a temporary folder; the installed copy transcribed the 21.6 s English clip with the accurate model and exported it, with only Windows on its path. No defects found. Not checked: network off, another laptop, upgrade, uninstall.
 
+- **Fix after first use, 0.1.1:** Position X and Y in the Style tab (type, or drag the number), and a soft shadow that no longer doubles the letters when an outline is on. Test: npm test (86 Rust, 5 Python passed); checked in the development build, accepted by you.
+
 ## How this was built, so you know what to trust
 
 - /review and /qa were followed in short form (self-review of each diff, no second reviewer). A full review of the whole app has not been done.

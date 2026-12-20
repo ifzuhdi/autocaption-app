@@ -1,15 +1,22 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
+import { row, section, selectField, switchButton } from "./controls";
 import { h, MODE_NAMES, segmented } from "./dom";
+import { createExportPanel } from "./export";
+import { icon, type IconName } from "./icons";
 import { progressCard } from "./job";
 import { createOverlay } from "./overlay";
-import { stylePanel } from "./style-panel";
+import { positionTab, styleTab } from "./style-panel";
 import { templatePanel } from "./template-panel";
 import type { Player } from "./player";
 import { createTimeline } from "./timeline";
+import { fileName, topbar } from "./topbar";
 import type { Caption, Mode, Opened, Style, Template, View } from "./types";
 
-interface Callbacks { onBack: () => void; onTranscribe: () => void; onExport: () => void; onError: (e: unknown) => void }
+interface Callbacks { onBack: () => void; onTranscribe: () => void; onError: (e: unknown) => void }
+
+type Tab = "captions" | "style" | "position" | "export";
+const TABS: [Tab, string, IconName][] = [["captions", "Captions", "captions"], ["style", "Style", "style"], ["position", "Position", "position"], ["export", "Export", "export"]];
 
 /** The editor page: preview, one caption track and the inspector. */
 export function createEditor(video: Opened, first: View, player: Player, go: Callbacks) {
@@ -34,17 +41,35 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   player.onTime(timeline.setTime);
   const now = () => player.video.currentTime;
   const addCaption = () => void edit({ do: "add", at: now(), text: "New caption" });
-  timeline.tools.prepend(h("button", { class: "ghost", title: "Add a caption at the playhead", onclick: addCaption }, "Add caption"));
 
-  const undo = h("button", { class: "ghost", title: "Ctrl+Z", onclick: () => run("step", { redo: false }) }, "Undo");
-  const redo = h("button", { class: "ghost", title: "Ctrl+Y", onclick: () => run("step", { redo: true }) }, "Redo");
-  let tab: "caption" | "style" = "caption";
+  const undo = h("button", { class: "ghost icon", "aria-label": "Undo", title: "Undo (Ctrl+Z)", onclick: () => run("step", { redo: false }) }, icon("undo"));
+  const redo = h("button", { class: "ghost icon", "aria-label": "Redo", title: "Redo (Ctrl+Y)", onclick: () => run("step", { redo: true }) }, icon("redo"));
+  const exportButton = h("button", { class: "primary", onclick: () => choose("export") }, icon("export"), "Export");
+  let tab: Tab = "captions";
   let onlySelected = false;
-  const body = h("div", {});
-  const tabs = h("div", { class: "tabs" });
-  const inspector = h("aside", { class: "inspector" }, tabs, body);
+  const panel = h("div", { class: "panel" });
+  const foot = h("div", { class: "panel-foot" });
+  const exporter = createExportPanel(video, go.onError);
+  const tabButtons = TABS.map(([name, label, glyph]) => h("button", { class: "tab", type: "button", role: "tab", "data-key": `tab-${name}`, onclick: () => choose(name) }, icon(glyph), label));
+  const tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Inspector" }, ...tabButtons);
+  tabs.addEventListener("keydown", (e) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = (TABS.findIndex(([name]) => name === tab) + step + TABS.length) % TABS.length;
+    choose(TABS[i][0]);
+    tabButtons[i].focus();
+  });
+  const inspector = h("aside", { class: "inspector" }, tabs, panel, foot);
   let fonts: string[] = [];
   void invoke<string[]>("list_fonts").then((names) => { fonts = names; render(); }, go.onError);
+
+  function choose(next: Tab) {
+    tab = next;
+    if (next === "export") exporter.refresh();
+    render();
+  }
 
   const templates = templatePanel({
     vertical: video.media.vertical,
@@ -59,7 +84,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     if (!(await confirmReset())) return false;
     await edit({ do: "mode", mode });
     return true;
-  });
+  }, true);
 
   /** Says what a mode switch resets, when there is anything to lose. */
   async function confirmReset(): Promise<boolean> {
@@ -93,28 +118,31 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     selected.clear();
     selected.add(next.caption);
     picked_word = next.word.text;
-    tab = "caption";
+    tab = "captions";
     render();
   }
-  const count = h("span", { class: "muted mono" });
-  timeline.tools.append(
-    h("button", { class: "ghost", title: "Previous uncertain word ([)", onclick: () => jump(-1) }, "‹ Unsure"),
+  const count = h("span", { class: "muted mono", style: "min-width:16px;text-align:center" });
+  timeline.slot.append(
+    h("button", { class: "ghost", title: "Add a caption at the playhead", onclick: addCaption }, icon("plus"), "Add caption"),
+    h("span", { class: "spacer" }),
+    h("button", { class: "ghost", title: "Previous uncertain word ([)", onclick: () => jump(-1) }, icon("prev"), "Unsure"),
     count,
-    h("button", { class: "ghost", title: "Next uncertain word (])", onclick: () => jump(1) }, "Unsure ›"));
+    h("button", { class: "ghost", title: "Next uncertain word (])", onclick: () => jump(1) }, "Unsure", icon("next")));
 
+  /** The fix for the word picked in the caption panel: replace it everywhere or add it to the names list. */
   function wordTools(): Node | false {
     if (!picked_word) return false;
     const bare = picked_word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
     const better = h("input", { type: "text", value: bare, "aria-label": "Correct spelling" });
-    return h("section", {},
-      h("h3", {}, `“${bare}”`),
+    return section(`Fix “${bare}”`, [
       better,
       h("div", { class: "buttons" },
-        h("button", { onclick: () => { picked_word = better.value; void edit({ do: "replace_all", find: bare, with: better.value }); } }, "Replace everywhere"),
-        h("button", { onclick: () => void invoke("add_name", { name: better.value }).then(() => { added.textContent = `${better.value} added to the names list`; }, go.onError) }, "Add to names list")),
-      added);
+        h("button", { class: "sm", onclick: () => { picked_word = better.value; void edit({ do: "replace_all", find: bare, with: better.value }); } }, "Replace everywhere"),
+        h("button", { class: "sm", onclick: () => void invoke("add_name", { name: better.value }).then(() => { added.textContent = `${better.value} added to the names list`; }, go.onError) }, "Add to names list")),
+      added,
+    ], { stack: true, key: "Fix word" });
   }
-  const added = h("p", { class: "muted" });
+  const added = h("p", { class: "hint" });
 
   /** Slides the drawn caption to where it would be, without redrawing it. */
   function shiftPreview(from: Style, to: Partial<Style>) {
@@ -136,38 +164,38 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
   }
   const edit = (change: Record<string, unknown>) => run("edit", { edit: change });
 
-  function captionPanel(): Node[] {
+  function captionsTab(): Node[] {
+    const lead = h("div", { class: "lead" }, h("span", { class: "label" }, "Caption mode"), modes.element);
     const picked = chosen();
-    if (!picked.length) return [h("section", {}, h("p", { class: "muted" }, "Select a caption on the timeline to edit it."))];
-    const remove = h("button", { title: "Delete", onclick: () => void edit({ do: "delete", ids: picked.map((c) => c.id) }) }, "Delete");
-    if (picked.length > 1) return [h("section", {}, h("h3", {}, `${picked.length} captions selected`), h("div", { class: "buttons" }, remove))];
+    if (!picked.length) return [lead, h("p", { class: "empty" }, "Select a caption on the timeline to edit it.")];
+    const remove = h("button", { class: "sm", title: "Delete", onclick: () => void edit({ do: "delete", ids: picked.map((c) => c.id) }) }, "Delete");
+    if (picked.length > 1) return [lead, section(`${picked.length} captions selected`, [h("div", { class: "buttons" }, remove)], { stack: true, key: "Selected" })];
     const [c] = picked;
-    const text = h("textarea", { rows: 3, value: c.text, "aria-label": "Caption text" });
+    const text = h("textarea", { rows: 3, value: c.text, "aria-label": "Caption text", style: "height:76px" });
     const commit = () => { if (text.value.trim() !== c.text) void edit({ do: "set_text", id: c.id, text: text.value }); };
     text.addEventListener("change", commit);
     text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); text.blur(); } });
     return [
-      h("section", {}, h("h3", {}, "Text"), text, h("p", { class: "hint" }, "Enter applies the change")),
-      h("section", {},
-        h("h3", {}, "Words"),
+      lead,
+      section("Text", [text], { stack: true }),
+      section("Words", [
         h("div", { class: "words" }, ...c.words.map((w, i) => h("button", {
-          class: w.confidence < 0.5 ? "unsure" : "",
+          class: `${w.confidence < 0.5 ? "unsure" : ""}${picked_word && w.text === picked_word ? " picked" : ""}`,
           title: i ? "Click to hear it; double-click to split before it" : "Click to hear it",
           onclick: () => { player.seekTo(w.start + 0.001); picked_word = w.text; added.textContent = ""; render(); },
           ondblclick: () => { if (i) void edit({ do: "split", id: c.id, at: w.start }); },
         }, w.text))),
         h("div", { class: "buttons" },
-          h("button", { title: "Ctrl+B", onclick: () => void edit({ do: "split", id: c.id, at: now() }) }, "Split at playhead"),
-          h("button", { title: "Ctrl+M", onclick: () => void edit({ do: "merge", id: c.id }) }, "Merge with next"),
-          remove)),
-      ...[wordTools()].filter((n): n is Node => n !== false),
-      h("section", {},
-        h("h3", {}, "Wrong language?"),
-        redoing ?? h("div", { class: "buttons" },
-          h("select", { "aria-label": "Language of this caption", onchange: (e: Event) => { redoLanguage = (e.target as HTMLSelectElement).value; } },
-            ...([["en", "English"], ["de", "German"], ["id", "Indonesian"]] as const).map(([value, name]) => h("option", { value, selected: value === redoLanguage }, name))),
-          h("button", { onclick: () => void redoCaption(c.id) }, "Transcribe this caption again"))),
-    ];
+          h("button", { class: "sm", title: "Ctrl+B", onclick: () => void edit({ do: "split", id: c.id, at: now() }) }, "Split at playhead"),
+          h("button", { class: "sm", title: "Ctrl+M", onclick: () => void edit({ do: "merge", id: c.id }) }, "Merge with next"),
+          remove),
+      ], { stack: true }),
+      wordTools(),
+      section("Wrong language?", [
+        row("Language", selectField("Language of this caption", "redo-language", [["en", "English"], ["de", "German"], ["id", "Indonesian"]], redoLanguage, (value) => { redoLanguage = value; })),
+        redoing ?? h("div", { class: "buttons" }, h("button", { class: "sm", onclick: () => void redoCaption(c.id) }, "Transcribe this caption again")),
+      ], { stack: true, collapsed: true }),
+    ].filter((n): n is HTMLElement => n !== false);
   }
 
   function render() {
@@ -178,43 +206,46 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     modes.set(view.mode);
     timeline.setCaptions(view.captions, selected);
     count.textContent = String(flagged().length);
-    tabs.replaceChildren(h("div", { class: "segmented wide", role: "tablist" }, ...(["caption", "style"] as const).map((name) =>
-      h("button", { class: tab === name ? "on" : "", role: "tab", "aria-selected": String(tab === name), onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style"))));
-    const scroll = inspector.scrollTop;
+    exportButton.hidden = tab === "export";
+    tabButtons.forEach((b, i) => { const on = TABS[i][0] === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+
+    // A rebuilt panel keeps the scroll place and the focus, so keys and sliders work step after step.
+    const scroll = panel.scrollTop;
+    const focused = inspector.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : undefined;
     // With "selected captions only" on, the controls show and change just those captions.
     const picked = chosen();
     if (!picked.length) onlySelected = false;
     const scope = onlySelected ? picked : [];
-    const only = h("section", {},
-      h("label", { class: "row" }, h("span", {}, "Selected captions only"),
-        h("input", { type: "checkbox", checked: onlySelected, disabled: !picked.length, onchange: (e: Event) => { onlySelected = (e.target as HTMLInputElement).checked; render(); } })),
-      picked.some((c) => c.style) && h("button", { onclick: () => void edit({ do: "reset_style", ids: picked.map((c) => c.id) }) }, "Reset to the video's look"));
-    body.replaceChildren(...(tab === "caption" ? captionPanel() : [only, ...(onlySelected ? [] : [templates.element]), ...stylePanel({
+    const options = {
       style: { ...view.style, ...(scope[0]?.style ?? {}) },
       fonts,
-      change: (patch) => void edit({ do: "style", ids: scope.map((c) => c.id), patch }).then(() => { player.overlay.style.translate = ""; }),
+      change: (patch: Partial<Style>) => void edit({ do: "style", ids: scope.map((c) => c.id), patch }).then(() => { player.overlay.style.translate = ""; }),
       lineChars: view.line_chars,
-      changeLineChars: (chars) => void edit({ do: "line_chars", chars }),
+      changeLineChars: (chars: number) => void edit({ do: "line_chars", chars }),
       pause: view.pause_threshold,
-      changePause: (seconds) => void edit({ do: "pause", seconds }),
+      changePause: (seconds: number) => void edit({ do: "pause", seconds }),
       single: onlySelected,
       width: video.media.width,
       height: video.media.height,
-      preview: (patch) => shiftPreview({ ...view.style, ...(scope[0]?.style ?? {}) }, patch),
-    })]));
-    inspector.scrollTop = scroll;
+      preview: (patch: Partial<Style>) => shiftPreview({ ...view.style, ...(scope[0]?.style ?? {}) }, patch),
+    };
+    const only = h("div", { class: "lead" },
+      row("Only selected", switchButton("Change only the selected captions", onlySelected, (value) => { onlySelected = value; render(); }, "switch-only")),
+      picked.some((c) => c.style) && h("button", { class: "sm", onclick: () => void edit({ do: "reset_style", ids: picked.map((c) => c.id) }) }, "Reset to the video's look"));
+    (only.querySelector(".switch") as HTMLButtonElement).disabled = !picked.length;
+
+    if (tab === "export") { panel.replaceChildren(exporter.body); foot.replaceChildren(exporter.foot); }
+    else {
+      panel.replaceChildren(...(tab === "captions" ? captionsTab() : tab === "style" ? [only, ...(onlySelected ? [] : [templates.element]), ...styleTab(options)] : positionTab(options)));
+      foot.replaceChildren(...(tab === "captions" ? [h("button", { class: "ghost", onclick: go.onTranscribe }, "Transcribe the whole video again")] : []));
+    }
+    panel.scrollTop = scroll;
+    if (focused) inspector.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
   }
 
   const element = h("div", { class: "screen" },
-    h("div", { class: "topbar" },
-      h("button", { class: "ghost", onclick: go.onBack }, "Back"),
-      h("h1", {}, video.name),
-      h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
-      h("span", { class: "spacer" }),
-      modes.element, undo, redo,
-      h("button", { class: "ghost", onclick: go.onTranscribe }, "Transcribe again"),
-      h("button", { class: "primary", onclick: go.onExport }, "Export")),
-    h("div", { class: "editor" }, h("div", { class: "stage" }, player.frame, player.transport), timeline.element, inspector));
+    topbar({ back: go.onBack, left: fileName(video.name, `${video.media.width}×${video.media.height}`), right: [undo, redo, h("span", { class: "rule" })], end: [exportButton] }),
+    h("div", { class: "editor" }, h("div", { class: "stage" }, player.timecode, player.frame, player.transport), timeline.element, inspector));
   render();
   overlay.refresh();
 

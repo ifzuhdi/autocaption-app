@@ -23,9 +23,10 @@ export const clock = (s: number) => {
 
 /** A segmented control: one choice of a few, with arrow keys like a radio group.
  * `choose` may refuse a change by resolving to false. */
-export function segmented<T extends string>(label: string, options: [T, string][], value: T, choose: (value: T) => boolean | Promise<boolean>, wide = false) {
+export function segmented<T extends string>(label: string, options: [T, string, Node?][], value: T, choose: (value: T) => boolean | Promise<boolean>, wide = false) {
   let current = value;
-  const buttons = options.map(([v, name]) => h("button", { type: "button", role: "radio", "data-value": v, onclick: () => void pick(v) }, name));
+  // An option with its own content (an icon) is named for screen readers and tooltips by its label.
+  const buttons = options.map(([v, name, content]) => h("button", { type: "button", role: "radio", "data-value": v, title: content ? name : undefined, "aria-label": content ? name : undefined, onclick: () => void pick(v) }, content ?? name));
   const element = h("div", { class: `segmented${wide ? " wide" : ""}`, role: "radiogroup", "aria-label": label }, ...buttons);
   const set = (v: T) => {
     current = v;

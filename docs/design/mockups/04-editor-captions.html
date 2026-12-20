@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>04 Editor, Captions tab</title>
+<!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<script>
+mock({ number: "04", title: "Editor, Captions tab", note: "Caption mode moves here from the top bar. A picked unsure word opens its fix.", screen: (t) => `
+  ${topbar(t, {
+    left: fileName(),
+    right: `<button class="btn ghost icon" aria-label="Undo" title="Undo (Ctrl+Z)">${icon("undo")}</button>
+      <button class="btn ghost icon" aria-label="Redo" title="Redo (Ctrl+Y)">${icon("redo")}</button><span class="rule"></span>`,
+    end: `<button class="btn primary">${icon("export")}Export</button>`,
+  })}
+  <div class="body">
+    <div class="main">${stage()}${timeline()}</div>
+    <aside class="inspector">
+      ${tabs("captions")}
+      <div class="panel">
+        <div class="lead"><span class="label">Caption mode</span>${seg("Caption mode", ["Word", "3 words", "Sentence"], "Sentence")}</div>
+        ${section("Text", '<div class="field" style="height:76px">Just before sunrise we reached the crater rim of Rinjani.</div>', { stack: true })}
+        ${section("Words", `<div class="words">${"Just before sunrise we reached the crater".split(" ").map((w) => `<button class="word">${w}</button>`).join("")}<button class="word unsure picked">rim</button><button class="word">of</button><button class="word">Rinjani.</button></div>
+          <div class="btns"><button class="btn sm" title="Ctrl+B">Split at playhead</button><button class="btn sm" title="Ctrl+M">Merge with next</button><button class="btn sm">Delete</button></div>`, { stack: true })}
+        ${section("Fix “rim”", `<div class="field line">rim</div><div class="btns"><button class="btn sm">Replace everywhere</button><button class="btn sm">Add to names list</button></div>`, { stack: true })}
+        ${section("Wrong language?", row("Language", select("German")) + '<div class="btns row-hint"><button class="btn">Transcribe this caption again</button></div>', { closed: true })}
+      </div>
+      <div class="panel-foot"><button class="btn ghost">Transcribe the whole video again</button></div>
+    </aside>
+  </div>` });
+</script>
+</body>
+</html>

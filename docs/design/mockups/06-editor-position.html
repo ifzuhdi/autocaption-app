@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>06 Editor, Position tab</title>
+<!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<script>
+mock({ number: "06", title: "Editor, Position tab", note: "X and Y in the video's own pixels on one row: type, or drag sideways. The caption can also be dragged on the video.", screen: (t) => `
+  ${topbar(t, {
+    left: fileName(),
+    right: `<button class="btn ghost icon" aria-label="Undo" title="Undo (Ctrl+Z)">${icon("undo")}</button>
+      <button class="btn ghost icon" aria-label="Redo" title="Redo (Ctrl+Y)">${icon("redo")}</button><span class="rule"></span>`,
+    end: `<button class="btn primary">${icon("export")}Export</button>`,
+  })}
+  <div class="body">
+    <div class="main">${stage({ grab: true })}${timeline()}</div>
+    <aside class="inspector">
+      ${tabs("position")}
+      <div class="panel">
+        ${section("Position", row("Position", '<span class="num axis" role="spinbutton" tabindex="0" aria-label="Position X" aria-valuenow="0"><b>X</b><span>0</span></span><span class="num axis" role="spinbutton" tabindex="0" aria-label="Position Y" aria-valuenow="-691"><b>Y</b><span>−691</span></span>')
+          + row("Place", seg("Place", ["Top", "Middle", "Bottom"], "Bottom"))
+          + '<p class="hint row-hint">Drag a number sideways, Shift for fine steps, or drag the caption on the video</p>')}
+      </div>
+    </aside>
+  </div>` });
+</script>
+</body>
+</html>

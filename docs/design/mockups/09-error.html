@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>09 Error</title>
+<!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<script>
+mock({ number: "09", title: "Error", note: "A calm panel at the top: what happened, what to do, one button.", screen: (t) => `
+  ${topbar(t, { back: false, left: brand })}
+  <div class="alert" role="alert">${icon("alert")}<div><b>Warung breakfast.mp4 isn't where it was.</b>Find it again with Choose a video.</div><button class="btn">Dismiss</button></div>
+  <main class="start">
+    <div class="drop"><span class="badge">${icon("upload", 20)}</span><h2>Drop your finished video here</h2>
+      <p>An export from DaVinci Resolve. Nothing leaves this laptop.</p>
+      <button class="btn primary">${icon("folder")}Choose a video</button></div>
+    <div class="recent"><h3>Recent videos</h3>
+      ${["Rinjani sunrise.mp4", "Sembalun packing list.mp4", "Gili Air ferry guide.mp4", "Berlin im Winter.mp4"].map((n) =>
+        `<div class="recent-row" role="button" tabindex="0">${icon("film")}<b>${n}</b></div>`).join("")}
+      <div class="recent-row" role="button" tabindex="0">${icon("film")}<b>Warung breakfast.mp4</b><span class="moved">Moved or deleted</span></div>
+    </div>
+  </main>` });
+</script>
+</body>
+</html>

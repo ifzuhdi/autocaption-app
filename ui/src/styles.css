@@ -73,3 +73,5 @@ label.row > input[type=checkbox], label.row > input[type=radio] { width: 16px; a
 .words button.unsure { border-color: var(--unsure); color: var(--unsure); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .card textarea { display: block; width: 100%; margin-top: 4px; }
+input.scrub { cursor: ew-resize; font-family: var(--mono); }
+input.scrub:focus { cursor: text; }

@@ -12,18 +12,20 @@ interface SectionOptions {
   /** Collapsed the first time it is shown. */
   collapsed?: boolean;
   key?: string;
+  /** Small buttons in the header, before the chevron. */
+  actions?: Node[];
 }
 
 const seen = new Set<string>();
 
 /** A section: a header row with its title, an optional on/off switch and a chevron, then the body. */
-export function section(title: string, body: (Node | false | null | undefined)[], { on, stack = false, collapsed = false, key = title }: SectionOptions = {}) {
+export function section(title: string, body: (Node | false | null | undefined)[], { on, stack = false, collapsed = false, key = title, actions = [] }: SectionOptions = {}) {
   if (collapsed && !seen.has(key)) closed.add(key);
   seen.add(key);
   const content = h("div", { class: `sec-body${stack ? " stack" : ""}`, id: `sec-${key.replace(/\W+/g, "-")}` }, ...body);
   const chevron = h("button", { class: "chev", type: "button", "aria-label": `${title}`, "data-key": `chev-${key}` }, icon("chevron"));
   const element = h("div", { class: `sec${closed.has(key) ? " closed" : ""}${on && !on.value ? " off" : ""}` },
-    h("div", { class: "sec-head" }, h("h3", {}, title), on && switchButton(title, on.value, on.change, `switch-${key}`), chevron), content);
+    h("div", { class: "sec-head" }, h("h3", {}, title), ...actions, on && switchButton(title, on.value, on.change, `switch-${key}`), chevron), content);
   const show = () => { chevron.setAttribute("aria-expanded", String(!closed.has(key))); chevron.setAttribute("aria-controls", content.id); };
   chevron.addEventListener("click", () => {
     if (closed.has(key)) closed.delete(key); else closed.add(key);

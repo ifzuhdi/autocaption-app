@@ -26,17 +26,17 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
   const estimate = h("span", {});
   const say = () => {
     const rate = model === "accurate" ? 1.5 : 0.8;
-    estimate.textContent = `The ${model === "accurate" ? "accurate" : "draft"} model takes about ${Math.max(1, Math.round(video.media.duration * rate / 60))} min for this video.`;
+    estimate.textContent = `About ${Math.max(1, Math.round(video.media.duration * rate / 60))} min with the ${model === "accurate" ? "accurate" : "draft"} model`;
   };
   say();
 
   const lines = (box: HTMLTextAreaElement) => box.value.split("\n").map((l) => l.trim()).filter(Boolean);
   const videoNames = h("textarea", { rows: 3, "aria-label": "Names and terms in this video", placeholder: "One per line" });
-  const alwaysNames = h("textarea", { rows: 3, "aria-label": "Always include", placeholder: "One per line" });
+  const alwaysNames = h("textarea", { rows: 3, "aria-label": "Names on every video", placeholder: "One per line" });
   const tooLong = h("p", { class: "warning" });
   // The model reads only about the first 600 letters of the list.
   const measure = () => {
-    tooLong.textContent = [...lines(alwaysNames), ...lines(videoNames)].join(", ").length > 600 ? "This list is too long for the model to use all of it while listening. Every name is still used to correct spelling afterwards." : "";
+    tooLong.textContent = [...lines(alwaysNames), ...lines(videoNames)].join(", ").length > 600 ? "Too long for the model to hear all of it. Every name still corrects spelling afterwards." : "";
   };
   videoNames.addEventListener("input", measure);
   alwaysNames.addEventListener("input", measure);
@@ -47,7 +47,7 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
   }, done.onError);
 
   async function start() {
-    if (video.view && !(await ask("Every caption, text fix, timing change and single-caption style for this video is replaced. The video's look and your templates are kept.", { title: "Transcribe again?", kind: "warning" }))) return;
+    if (video.view && !(await ask("This replaces every caption, text fix, timing change and single-caption style. The video's look and your templates stay.", { title: "Transcribe again?", kind: "warning" }))) return;
     const job = progressCard("Preparing audio");
     foot.replaceChildren(job.element);
     panel.classList.add("busy");
@@ -61,7 +61,7 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
       job.done();
     }
   }
-  const action = h("button", { class: "primary block", onclick: start }, "Transcribe");
+  const action = h("button", { class: "primary block", onclick: start }, "Generate captions");
   foot.append(action);
 
   const modeHint = h("p", { class: "hint" }, HINTS[mode]);
@@ -70,12 +70,12 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
     h("div", { class: "lead" }, h("span", { class: "label" }, "Caption mode"), modes.element, modeHint),
     section("Speech", [
       row("Language", selectField("Language", "language", [["en", "English"], ["de", "German"], ["id", "Indonesian"], ["mixed", "Mixed"]], language, (v) => { language = v; })),
-      row("Model", selectField("Model", "model", [["accurate", "Accurate"], ["fast", "Faster draft"]], model, (v) => { model = v; say(); })),
+      row("Model", selectField("Model", "model", [["accurate", "Accurate"], ["fast", "Draft"]], model, (v) => { model = v; say(); })),
       h("div", { class: "row note" }, h("span", {}), h("p", { class: "hint" }, estimate)),
     ]),
     section("Names and terms", [
       h("span", { class: "label" }, "In this video"), videoNames,
-      h("span", { class: "label" }, "Always include, on every video"), alwaysNames, tooLong,
+      h("span", { class: "label" }, "On every video"), alwaysNames, tooLong,
     ], { stack: true }));
 
   // The default template for this shape of video already says which mode you like.
@@ -90,7 +90,7 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
   return h("div", { class: "screen" },
     topbar({ back: done.onBack, left: fileName(video.name, `${video.media.width}×${video.media.height}`) }),
     h("div", { class: "body" },
-      h("div", { class: "main" }, h("div", { class: "stage", style: "flex:1" }, player.timecode, player.frame, h("div", { style: "height:40px;flex:none" }))),
-      h("aside", { class: "inspector", style: "grid-row:auto;grid-column:auto" },
-        h("div", { class: "panel-head" }, h("h2", {}, "Captions")), panel, foot)));
+      h("div", { class: "main" }, h("div", { class: "stage grow" }, player.timecode, player.frame, h("div", { class: "transport-gap" }))),
+      h("aside", { class: "inspector plain" },
+        h("div", { class: "panel-head" }, h("h2", {}, "New captions")), panel, foot)));
 }

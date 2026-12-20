@@ -86,7 +86,7 @@ function showStart() {
       h("button", {
         title: v.path,
         onclick: () => v.exists ? void openPath(v.path) : banner({ message: `${v.name} isn't where it was.`, action: "Find it again with Choose a video." }),
-      }, icon("film"), h("b", {}, v.name), v.exists ? false : h("span", { class: "moved" }, "Moved or deleted"))));
+      }, h("b", {}, v.name), v.exists ? false : h("span", { class: "moved" }, "Moved or deleted"))));
   }, banner);
 }
 

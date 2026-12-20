@@ -39,7 +39,7 @@ export function createExportPanel(video: Opened, onError: (e: unknown) => void) 
 
   body.append(
     section("Preset", [choices], { stack: true }),
-    section("Save to", [target, h("div", { class: "buttons" }, h("button", { onclick: () => void choose() }, "Change name or folder")),
+    section("Save to", [target, h("div", { class: "buttons" }, h("button", { onclick: () => void choose() }, "Change location")),
       notes, h("p", { class: "hint" }, "Saved as a new file. The original is never changed.")], { stack: true }));
   foot.append(start);
 

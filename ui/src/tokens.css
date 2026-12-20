@@ -51,7 +51,7 @@
   --leading: 1.45; --tracking-heading: -0.01em;
 
   /* Shape and space: an 8 px grid. */
-  --radius-card: 12px; --radius-control: 6px; --radius-chip: 4px;
+  --radius-card: 12px; --radius-control: 8px; --radius-chip: 6px;
   --control: 24px; --topbar: 40px; --inspector: 280px; --row-label: 88px;
 
   /* Motion: short ease-out fades and a slight scale, never a bounce. */

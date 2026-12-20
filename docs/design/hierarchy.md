@@ -25,7 +25,7 @@ Every screen shares one shell: a 48 px top bar (back, file name, theme switch on
 | Element | Tier | Where it goes |
 |---|---|---|
 | Video frame | 1 | Centre, paused on the first frame |
-| "Transcribe" | 1 | Bottom of the inspector. The only accent button |
+| "Generate captions" | 1 | Bottom of the inspector. The only accent button |
 | Caption mode Word / 3 words / Sentence, with its one-line hint | 2 | Inspector, top |
 | Language, Model and the time estimate | 2 | Inspector rows. The estimate becomes a hint under Model |
 | Names and terms, both lists | 2 | Inspector section, collapsible |

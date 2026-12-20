@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { h } from "./dom";
+import { h, MODE_NAMES, segmented } from "./dom";
 import { progressCard } from "./job";
 import { createOverlay } from "./overlay";
 import { stylePanel } from "./style-panel";
@@ -55,11 +55,11 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     onError: go.onError,
   });
 
-  const modeSelect = h("select", { "aria-label": "Caption mode", onchange: async () => {
-    const mode = modeSelect.value as Mode;
-    if (await confirmReset()) await edit({ do: "mode", mode });
-    else modeSelect.value = view.mode;
-  } }, h("option", { value: "word" }, "One word"), h("option", { value: "three" }, "Up to three words"), h("option", { value: "sentence" }, "Sentences"));
+  const modes = segmented("Caption mode", MODE_NAMES as [Mode, string][], view.mode, async (mode) => {
+    if (!(await confirmReset())) return false;
+    await edit({ do: "mode", mode });
+    return true;
+  });
 
   /** Says what a mode switch resets, when there is anything to lose. */
   async function confirmReset(): Promise<boolean> {
@@ -147,7 +147,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     text.addEventListener("change", commit);
     text.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); text.blur(); } });
     return [
-      h("section", {}, h("h3", {}, "Text"), text, h("p", { class: "muted" }, "Enter applies the change")),
+      h("section", {}, h("h3", {}, "Text"), text, h("p", { class: "hint" }, "Enter applies the change")),
       h("section", {},
         h("h3", {}, "Words"),
         h("div", { class: "words" }, ...c.words.map((w, i) => h("button", {
@@ -175,11 +175,11 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     selected.forEach((id) => { if (!ids.has(id)) selected.delete(id); });
     undo.disabled = !view.can_undo;
     redo.disabled = !view.can_redo;
-    modeSelect.value = view.mode;
+    modes.set(view.mode);
     timeline.setCaptions(view.captions, selected);
     count.textContent = String(flagged().length);
-    tabs.replaceChildren(...(["caption", "style"] as const).map((name) =>
-      h("button", { class: tab === name ? "on" : "ghost", onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style")));
+    tabs.replaceChildren(h("div", { class: "segmented wide", role: "tablist" }, ...(["caption", "style"] as const).map((name) =>
+      h("button", { class: tab === name ? "on" : "", role: "tab", "aria-selected": String(tab === name), onclick: () => { tab = name; render(); } }, name === "caption" ? "Caption" : "Style"))));
     const scroll = inspector.scrollTop;
     // With "selected captions only" on, the controls show and change just those captions.
     const picked = chosen();
@@ -211,7 +211,7 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
       h("h1", {}, video.name),
       h("span", { class: "muted mono" }, `${video.media.width}×${video.media.height}`),
       h("span", { class: "spacer" }),
-      modeSelect, undo, redo,
+      modes.element, undo, redo,
       h("button", { class: "ghost", onclick: go.onTranscribe }, "Transcribe again"),
       h("button", { class: "primary", onclick: go.onExport }, "Export")),
     h("div", { class: "editor" }, h("div", { class: "stage" }, player.frame, player.transport), timeline.element, inspector));

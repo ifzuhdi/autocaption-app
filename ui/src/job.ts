@@ -11,17 +11,21 @@ const STAGES: Record<string, string> = {
 
 const left = (s: number) => (s < 90 ? `about ${Math.max(5, Math.round(s / 5) * 5)} seconds left` : `about ${Math.round(s / 60)} minutes left`);
 
-/** A card with the current stage, its progress, the time left and a cancel button. */
+/** A thin bar and one plain line: what it is doing and the time left, with a cancel button. */
 export function progressCard(title: string) {
-  const stage = h("h2", {}, title);
+  let stage = title;
+  let eta = "estimating time left";
+  const line = h("span", { class: "muted" });
+  const say = () => { line.textContent = cancel.disabled ? "Cancelling" : `${stage}, ${eta}`; };
   const bar = h("i", { style: "width:0%" });
-  const eta = h("span", { class: "muted" }, "");
-  const cancel = h("button", { onclick: () => { cancel.disabled = true; eta.textContent = "Cancelling"; void invoke("cancel_job"); } }, "Cancel");
-  const element = h("div", { class: "card", role: "status" }, stage, h("div", { class: "progress" }, bar), h("div", { class: "buttons" }, eta, h("span", { class: "spacer" }), cancel));
+  const cancel = h("button", { onclick: () => { cancel.disabled = true; say(); void invoke("cancel_job"); } }, "Cancel");
+  const element = h("div", { class: "job", role: "status" }, h("div", { class: "progress" }, bar), h("div", { class: "buttons" }, line, h("span", { class: "spacer" }), cancel));
+  say();
   const unlisten = listen<Progress>("job", ({ payload }) => {
-    stage.textContent = STAGES[payload.stage] ?? payload.stage;
+    stage = STAGES[payload.stage] ?? payload.stage;
     bar.style.width = `${Math.round(payload.fraction * 100)}%`;
-    if (!cancel.disabled) eta.textContent = payload.eta === null ? "Estimating time left" : left(payload.eta);
+    eta = payload.eta === null ? "estimating time left" : left(payload.eta);
+    say();
   });
   return { element, done: () => void unlisten.then((f) => f()) };
 }

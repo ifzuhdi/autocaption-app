@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>06 Export</title>
+<!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<script>
+mock({ number: "06", title: "Export", note: "Export is a tab of the editor, so the last look stays in view. The top-bar Export button steps aside while this tab is open.", screen: (t) => `
+  ${topbar(t, {
+    left: fileName(),
+    right: `<button class="btn ghost icon" aria-label="Undo" title="Undo (Ctrl+Z)">${icon("undo")}</button>
+      <button class="btn ghost icon" aria-label="Redo" title="Redo (Ctrl+Y)">${icon("redo")}</button><span class="rule"></span>`,
+    end: "",
+  })}
+  <div class="body">
+    <div class="main">${stage()}${timeline()}</div>
+    <aside class="inspector">
+      ${tabs("export")}
+      <div class="panel">
+        ${section("Preset", `<div class="choices" role="radiogroup" aria-label="Preset">
+          <div class="choice" role="radio" aria-checked="true" tabindex="0"><span class="radio"></span><div><b>Best quality</b><span>Source resolution, visually lossless H.264</span></div></div>
+          <div class="choice" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><div><b>YouTube</b><span>Source resolution at YouTube's recommended bitrate</span></div></div>
+          <div class="choice" role="radio" aria-checked="false" tabindex="-1"><span class="radio"></span><div><b>Instagram</b><span>1080 wide, sized for reels</span></div></div></div>`, { stack: true })}
+        ${section("Save to", `<div class="path mono">D:\\Videos\\Lombok 2026\\Rinjani sunrise captioned.mp4</div>
+          <div class="btns"><button class="btn">Change location</button></div>
+          <p class="hint">Saved as a new file. The original is never changed.</p>`, { stack: true })}
+      </div>
+      <div class="panel-foot"><button class="btn primary block">Export video</button></div>
+    </aside>
+  </div>` });
+</script>
+</body>
+</html>

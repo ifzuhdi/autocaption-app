@@ -1,7 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
+import { row, section, selectField } from "./controls";
 import { h, MODE_NAMES, segmented } from "./dom";
 import { progressCard } from "./job";
+import type { Player } from "./player";
+import { fileName, topbar } from "./topbar";
 import type { Library, Mode, Opened, View } from "./types";
 
 interface Callbacks { onDone: (view: View) => void; onBack: () => void; onError: (e: unknown) => void }
@@ -12,33 +15,28 @@ const HINTS: Record<Mode, string> = {
   sentence: "Whole phrases on at most two lines",
 };
 
-/** Choose how captions should look like, then transcribe. */
-export function showSetup(video: Opened, done: Callbacks): HTMLElement {
+/** Choose how captions should look, then transcribe. The video waits, paused, on the left. */
+export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLElement {
   let mode: Mode = video.view?.mode ?? "three";
   let language = "en";
   let model = "accurate";
-  const centre = h("div", { class: "center" });
-  const screen = h("div", { class: "screen" },
-    h("div", { class: "topbar" }, h("button", { class: "ghost", onclick: done.onBack }, "Back"), h("h1", {}, video.name)),
-    centre);
+  const foot = h("div", { class: "panel-foot" });
+  const panel = h("div", { class: "panel" });
 
-  const select = (label: string, options: [string, string][], change: (value: string) => void) =>
-    h("label", { class: "row" }, h("span", {}, label),
-      h("select", { "aria-label": label, onchange: (e: Event) => change((e.target as HTMLSelectElement).value) }, ...options.map(([value, name]) => h("option", { value }, name))));
-  const estimate = h("p", { class: "muted" });
+  const estimate = h("span", {});
   const say = () => {
     const rate = model === "accurate" ? 1.5 : 0.8;
-    estimate.textContent = `The ${model === "accurate" ? "accurate" : "draft"} model takes about ${Math.max(1, Math.round(video.media.duration * rate / 60))} min for this video.`;
+    estimate.textContent = `About ${Math.max(1, Math.round(video.media.duration * rate / 60))} min with the ${model === "accurate" ? "accurate" : "draft"} model`;
   };
   say();
 
   const lines = (box: HTMLTextAreaElement) => box.value.split("\n").map((l) => l.trim()).filter(Boolean);
   const videoNames = h("textarea", { rows: 3, "aria-label": "Names and terms in this video", placeholder: "One per line" });
-  const alwaysNames = h("textarea", { rows: 3, "aria-label": "Always include", placeholder: "One per line" });
+  const alwaysNames = h("textarea", { rows: 3, "aria-label": "Names on every video", placeholder: "One per line" });
   const tooLong = h("p", { class: "warning" });
   // The model reads only about the first 600 letters of the list.
   const measure = () => {
-    tooLong.textContent = [...lines(alwaysNames), ...lines(videoNames)].join(", ").length > 600 ? "This list is too long for the model to use all of it while listening. Every name is still used to correct spelling afterwards." : "";
+    tooLong.textContent = [...lines(alwaysNames), ...lines(videoNames)].join(", ").length > 600 ? "Too long for the model to hear all of it. Every name still corrects spelling afterwards." : "";
   };
   videoNames.addEventListener("input", measure);
   alwaysNames.addEventListener("input", measure);
@@ -49,35 +47,37 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
   }, done.onError);
 
   async function start() {
-    if (video.view && !(await ask("Every caption, text fix, timing change and single-caption style for this video is replaced. The video's look and your templates are kept.", { title: "Transcribe again?", kind: "warning" }))) return;
+    if (video.view && !(await ask("This replaces every caption, text fix, timing change and single-caption style. The video's look and your templates stay.", { title: "Transcribe again?", kind: "warning" }))) return;
     const job = progressCard("Preparing audio");
-    centre.replaceChildren(job.element);
+    foot.replaceChildren(job.element);
+    panel.classList.add("busy");
     try {
       done.onDone(await invoke<View>("transcribe", { request: { language, model, names: lines(videoNames) }, mode, always: lines(alwaysNames) }));
     } catch (e) {
-      centre.replaceChildren(form);
+      foot.replaceChildren(action);
       done.onError(e);
     } finally {
+      panel.classList.remove("busy");
       job.done();
     }
   }
+  const action = h("button", { class: "primary block", onclick: start }, "Generate captions");
+  foot.append(action);
 
   const modeHint = h("p", { class: "hint" }, HINTS[mode]);
   const modes = segmented("Caption mode", MODE_NAMES as [Mode, string][], mode, (value) => { mode = value; modeHint.textContent = HINTS[value]; return true; }, true);
-  const form = h("div", { class: "card" },
-    h("h2", {}, "How should captions appear?"),
-    modes.element,
-    modeHint,
-    video.view && h("p", { class: "muted" }, "Transcribing again replaces every caption and edit for this video."),
-    select("Language", [["en", "English"], ["de", "German"], ["id", "Indonesian"], ["mixed", "Mixed"]], (v) => { language = v; }),
-    select("Model", [["accurate", "Accurate"], ["fast", "Faster draft"]], (v) => { model = v; say(); }),
-    estimate,
-    h("h3", {}, "Names and terms (optional)"),
-    h("label", {}, h("span", { class: "muted" }, "In this video"), videoNames),
-    h("label", {}, h("span", { class: "muted" }, "Always include, on every video"), alwaysNames),
-    tooLong,
-    h("button", { class: "primary", onclick: start }, "Transcribe"));
-  centre.append(form);
+  panel.append(
+    h("div", { class: "lead" }, h("span", { class: "label" }, "Caption mode"), modes.element, modeHint),
+    section("Speech", [
+      row("Language", selectField("Language", "language", [["en", "English"], ["de", "German"], ["id", "Indonesian"], ["mixed", "Mixed"]], language, (v) => { language = v; })),
+      row("Model", selectField("Model", "model", [["accurate", "Accurate"], ["fast", "Draft"]], model, (v) => { model = v; say(); })),
+      h("div", { class: "row note" }, h("span", {}), h("p", { class: "hint" }, estimate)),
+    ]),
+    section("Names and terms", [
+      h("span", { class: "label" }, "In this video"), videoNames,
+      h("span", { class: "label" }, "On every video"), alwaysNames, tooLong,
+    ], { stack: true }));
+
   // The default template for this shape of video already says which mode you like.
   if (!video.view) {
     void invoke<Library>("template_library", { change: { do: "list" } }).then((library) => {
@@ -86,5 +86,11 @@ export function showSetup(video: Opened, done: Callbacks): HTMLElement {
       if (preferred) { mode = preferred; modes.set(preferred); modeHint.textContent = HINTS[preferred]; }
     }, done.onError);
   }
-  return screen;
+
+  return h("div", { class: "screen" },
+    topbar({ back: done.onBack, left: fileName(video.name, `${video.media.width}×${video.media.height}`) }),
+    h("div", { class: "body" },
+      h("div", { class: "main" }, h("div", { class: "stage grow" }, player.timecode, player.frame, h("div", { class: "transport-gap" }))),
+      h("aside", { class: "inspector plain" },
+        h("div", { class: "panel-head" }, h("h2", {}, "New captions")), panel, foot)));
 }

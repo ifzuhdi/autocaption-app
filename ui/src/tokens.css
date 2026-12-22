@@ -1,0 +1,59 @@
+/* Design tokens: the one place for colour, type, space and motion. The app and the design
+ * mockups (docs/design/mockups) both load this file, so the two cannot drift apart.
+ *
+ * Theme: with no data-theme the app follows Windows. data-theme="light" or "dark" on any
+ * element fixes the theme for it and everything inside it. */
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #faf9f5; --surface: #ffffff; --fill: #f5f4ef; --fill-hover: #ecebe5;
+  --text: #1f1e1d; --text-2: #6b6a68; --line: rgba(31,30,29,.08); --line-strong: rgba(31,30,29,.16);
+  /* The accent marks selection, focus and progress. White text sits on the deeper fill (4.8:1),
+   * because white on #c96442 is only 3.9:1. */
+  --accent: #c96442; --accent-fill: #b5573a; --accent-fill-hover: #a04b31; --on-accent: #ffffff;
+  --accent-soft: rgba(201,100,66,.10);
+  --warning: #b07520; --warning-text: #9a6414; --error: #c2483d;
+  --error-bg: #fbedea; --error-text: #9f3a30;
+  /* Behind the video: dark in both themes, so the picture is judged against a neutral ground. */
+  --stage: #171615; --on-stage: #f5f4ef; --on-stage-2: #a3a29e; --stage-line: rgba(245,244,239,.16);
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 12px rgba(0,0,0,.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1f1e1d; --surface: #2a2927; --fill: #33322f; --fill-hover: #3c3b38;
+    --text: #f5f4ef; --text-2: #a3a29e; --line: rgba(245,244,239,.08); --line-strong: rgba(245,244,239,.16);
+    --accent-soft: rgba(201,100,66,.16);
+    --warning: #c98a2b; --warning-text: #d9a040;
+    --error-bg: #2a1215; --error-text: #ff8a80;
+    --stage: #141312;
+    --shadow: 0 1px 2px rgba(0,0,0,.24), 0 4px 12px rgba(0,0,0,.20);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1f1e1d; --surface: #2a2927; --fill: #33322f; --fill-hover: #3c3b38;
+  --text: #f5f4ef; --text-2: #a3a29e; --line: rgba(245,244,239,.08); --line-strong: rgba(245,244,239,.16);
+  --accent-soft: rgba(201,100,66,.16);
+  --warning: #c98a2b; --warning-text: #d9a040;
+  --error-bg: #2a1215; --error-text: #ff8a80;
+  --stage: #141312;
+  --shadow: 0 1px 2px rgba(0,0,0,.24), 0 4px 12px rgba(0,0,0,.20);
+}
+
+:root {
+  /* Type: Inter for the interface, JetBrains Mono for numbers and timecodes. */
+  --sans: "Inter", system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  --text-caption: 10px; --text-label: 11px; --text-body: 11px; --text-section: 12px; --text-title: 16px;
+  --leading: 1.45; --tracking-heading: -0.01em;
+
+  /* Shape and space: an 8 px grid. */
+  --radius-card: 12px; --radius-control: 8px; --radius-chip: 6px;
+  --control: 24px; --topbar: 36px; --inspector: 264px; --row-label: 80px;
+
+  /* Motion: short ease-out fades and a slight scale, never a bounce. */
+  --ease: cubic-bezier(.2,0,0,1); --fast: 150ms; --slow: 200ms;
+}

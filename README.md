@@ -4,6 +4,8 @@ A private, offline Windows app that adds finished, burned-in captions to videos 
 
 **Status:** v1 is tagged; its hand check is still to do ([docs/v1-checklist.md](docs/v1-checklist.md)). What has and hasn't been verified is logged in [docs/progress.md](docs/progress.md).
 
+**Next:** version 1.0, a free public release named SubtitleIN. It will be English only, with a small installer that downloads the speech models once. The work is listed in [docs/tickets](docs/tickets/README.md). None of it is built yet, so everything below describes the current version, 0.1.5.
+
 ## Install
 
 Keep these two together, for example on a USB drive:
@@ -19,7 +21,7 @@ Run the installer. It copies the models once (about 8 GB, so have 10 GB free). N
 ## Use
 
 1. Drop your DaVinci export onto the window.
-2. Choose how captions appear, the language, and any names to spell correctly. Press **Transcribe**.
+2. Choose how captions appear, the language, the model, and any names to spell correctly. Press **Generate captions**.
 3. Fix words on the timeline, style the captions, and save the look as a template.
 4. **Export**. The new file sits beside the original with `_captioned` added.
 
@@ -53,7 +55,7 @@ npm test
 ## Building the installer
 
 ```powershell
-sidecar/.venv/Scripts/python.exe -I scripts/package.py
+sidecar/.venv/Scripts/python.exe scripts/package.py
 ```
 
 ```powershell

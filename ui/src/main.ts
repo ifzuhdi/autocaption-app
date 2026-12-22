@@ -2,13 +2,16 @@ import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/jetbrains-mono/400.css";
+import "./tokens.css";
 import "./styles.css";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { h } from "./dom";
 import { showSetup } from "./setup";
-import { showExport } from "./export";
+import { icon } from "./icons";
+import { applyTheme, savedTheme } from "./theme";
+import { brand, topbar } from "./topbar";
 import { createPlayer, type Player } from "./player";
 import { createEditor, type Editor } from "./editor";
 import { progressCard } from "./job";
@@ -16,6 +19,7 @@ import type { Opened, Recent, View } from "./types";
 
 interface AppError { message: string; action: string }
 
+applyTheme(savedTheme(), false);
 const root = document.getElementById("app")!;
 let player: Player | null = null;
 let editor: Editor | null = null;
@@ -26,9 +30,12 @@ const rate = (f: string) => { const [n, d] = f.split("/").map(Number); return n 
 function banner(error: unknown) {
   const e = (typeof error === "object" && error && "message" in error ? error : { message: String(error), action: "" }) as AppError;
   document.querySelector(".banner")?.remove();
-  const el = h("div", { class: "banner", role: "alert" }, h("b", {}, e.message), h("span", {}, e.action), h("span", { class: "spacer" }),
+  const el = h("div", { class: "banner", role: "alert" }, icon("alert", 18), h("p", { class: "text" }, h("b", {}, e.message), e.action),
     h("button", { onclick: () => el.remove() }, "Dismiss"));
-  (root.firstElementChild ?? root).prepend(el);
+  // Under the top bar when there is one, so the page below keeps its place.
+  const screen = root.firstElementChild;
+  const bar = screen?.querySelector(".topbar");
+  if (bar) bar.after(el); else (screen ?? root).prepend(el);
 }
 
 async function openPath(path: string) {
@@ -47,7 +54,7 @@ async function preparePreview(video: Opened): Promise<boolean> {
   player?.destroy();
   player = null;
   const job = progressCard("Preparing a lighter preview");
-  root.replaceChildren(h("div", { class: "screen" }, h("div", { class: "center" }, job.element)));
+  root.replaceChildren(h("div", { class: "screen" }, topbar({ left: [brand()] }), h("div", { class: "center" }, job.element)));
   try {
     video.preview = await invoke<string>("make_preview");
     return true;
@@ -69,41 +76,32 @@ function showStart() {
   player = null;
   drop = h("div", { class: "drop" },
     h("h2", {}, "Drop your finished video here"),
-    h("p", { class: "muted" }, "An export from DaVinci Resolve. Nothing leaves this laptop."),
+    h("p", {}, "An export from DaVinci Resolve. Nothing leaves this laptop."),
     h("button", { class: "primary", onclick: pickVideo }, "Choose a video"));
   const recent = h("div", { class: "list" });
-  root.replaceChildren(h("div", { class: "screen" }, h("div", { class: "center" }, drop, recent)));
+  root.replaceChildren(h("div", { class: "screen" }, topbar({ left: [brand()] }), h("div", { class: "center" }, drop, recent)));
   void invoke<Recent[]>("recent_videos").then((videos) => {
     if (!videos.length) return;
-    recent.append(h("p", { class: "muted" }, "Recent videos"), ...videos.slice(0, 6).map((v) =>
+    recent.append(h("p", {}, "Recent videos"), ...videos.slice(0, 6).map((v) =>
       h("button", {
         title: v.path,
         onclick: () => v.exists ? void openPath(v.path) : banner({ message: `${v.name} isn't where it was.`, action: "Find it again with Choose a video." }),
-      }, h("span", {}, v.name), h("span", { class: "muted" }, v.exists ? "" : "Moved or deleted"))));
+      }, h("b", {}, v.name), v.exists ? false : h("span", { class: "moved" }, "Moved or deleted"))));
   }, banner);
 }
 
 function showTranscribe(video: Opened) {
   player?.destroy();
-  player = null;
   drop = null;
-  root.replaceChildren(showSetup(video, { onDone: (view) => showEditor(video, view), onBack: showStart, onError: banner }));
-}
-
-function openExport(video: Opened) {
-  player?.destroy();
-  player = null;
-  root.replaceChildren(showExport(video, {
-    onBack: () => void openPath(video.path),
-    onError: banner,
-  }));
+  player = createPlayer(convertFileSrc(video.preview ?? video.path), rate(video.media.fps));
+  root.replaceChildren(showSetup(video, player, { onDone: (view) => showEditor(video, view), onBack: showStart, onError: banner }));
 }
 
 function showEditor(video: Opened, first: View) {
   player?.destroy();
   drop = null;
   player = createPlayer(convertFileSrc(video.preview ?? video.path), rate(video.media.fps));
-  editor = createEditor(video, first, player, { onBack: showStart, onTranscribe: () => showTranscribe(video), onExport: () => openExport(video), onError: banner });
+  editor = createEditor(video, first, player, { onBack: showStart, onTranscribe: () => showTranscribe(video), onError: banner });
   root.replaceChildren(editor.element);
 }
 

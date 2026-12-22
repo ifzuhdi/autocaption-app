@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>03 Transcribing</title>
+<!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<script>
+mock({ number: "03", title: "Transcribing", note: "A thin bar and one line in place of the button. The settings rest, dimmed. Preparing a lighter preview looks the same.", screen: (t) => `
+  ${topbar(t, { left: fileName() })}
+  <div class="body">
+    <div class="main">${stage({ caption: false, transport: false, time: "00:00:00:00" })}</div>
+    <aside class="inspector">
+      <div class="panel-head"><h2>New captions</h2></div>
+      <div class="panel busy">
+        <div class="lead"><span class="label">Caption mode</span>${seg("Caption mode", ["Word", "3 words", "Sentence"], "3 words")}<p class="hint">Short groups that break at natural pauses</p></div>
+        ${section("Speech", row("Language", select("English")) + row("Model", select("Accurate")) + '<p class="hint row-hint">About 1 min with the accurate model</p>')}
+        ${section("Names and terms", `<span class="label">In this video</span><div class="field tall">Iqbal<br>Rinjani<br>Senaru</div>
+          <span class="label">On every video</span><div class="field tall">Sembalun<br>Lombok</div>`, { stack: true })}
+      </div>
+      <div class="panel-foot" role="status"><div class="progress" role="progressbar" aria-label="Transcription progress" aria-valuenow="46" style="--v:46%"><i></i></div>
+        <div class="prog-line"><span>Transcribing, about 40 seconds left</span><button class="btn">Cancel</button></div></div>
+    </aside>
+  </div>` });
+</script>
+</body>
+</html>

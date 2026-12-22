@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>02 New video</title>
+<!-- The same fonts and tokens the app loads: the mockups cannot drift from the app. -->
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/400.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/inter/600.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/jetbrains-mono/400.css">
+<link rel="stylesheet" href="../../../ui/src/tokens.css">
+<link rel="stylesheet" href="mockup.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<script>
+mock({ number: "02", title: "New video", note: "The video leads; the settings sit in the inspector with Generate captions as the one action.", screen: (t) => `
+  ${topbar(t, { left: fileName() })}
+  <div class="body">
+    <div class="main">${stage({ caption: false, transport: false, time: "00:00:00:00" })}</div>
+    <aside class="inspector">
+      <div class="panel-head"><h2>New captions</h2></div>
+      <div class="panel">
+        <div class="lead"><span class="label">Caption mode</span>${seg("Caption mode", ["Word", "3 words", "Sentence"], "3 words")}<p class="hint">Short groups that break at natural pauses</p></div>
+        ${section("Speech", row("Language", select("English")) + row("Model", select("Accurate")) + '<p class="hint row-hint">About 1 min with the accurate model</p>')}
+        ${section("Names and terms", `<span class="label">In this video</span><div class="field tall">Iqbal<br>Rinjani<br>Senaru</div>
+          <span class="label">On every video</span><div class="field tall">Sembalun<br>Lombok</div>`, { stack: true })}
+      </div>
+      <div class="panel-foot"><button class="btn primary block">Generate captions</button></div>
+    </aside>
+  </div>` });
+</script>
+</body>
+</html>

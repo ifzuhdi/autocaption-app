@@ -15,7 +15,7 @@ const left = (s: number) => (s < 90 ? `about ${Math.max(5, Math.round(s / 5) * 5
 export function progressCard(title: string) {
   let stage = title;
   let eta = "estimating time left";
-  const line = h("span", { class: "muted" });
+  const line = h("span", {});
   const say = () => { line.textContent = cancel.disabled ? "Cancelling" : `${stage}, ${eta}`; };
   const bar = h("i", { style: "width:0%" });
   const cancel = h("button", { onclick: () => { cancel.disabled = true; say(); void invoke("cancel_job"); } }, "Cancel");

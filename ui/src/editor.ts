@@ -1,10 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { row, section, selectField, switchButton } from "./controls";
+import { row, section, switchButton } from "./controls";
 import { h, MODE_NAMES, segmented } from "./dom";
 import { createExportPanel } from "./export";
 import { icon } from "./icons";
-import { progressCard } from "./job";
 import { createOverlay } from "./overlay";
 import { styleTab } from "./style-panel";
 import { templatePanel } from "./template-panel";
@@ -92,22 +91,6 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
     return ask("Text fixes, deleted and added captions are kept. Hand-set timing, splits, merges and single-caption styling will be reset. Undo brings them back.", { title: "Switch caption mode", kind: "warning" });
   }
 
-  let redoing: HTMLElement | null = null;
-  let redoLanguage = "de";
-  async function redoCaption(id: number) {
-    if (redoing) return;
-    const job = progressCard("Preparing audio");
-    redoing = job.element;
-    render();
-    try {
-      await run("redo_caption", { id, language: redoLanguage, model: "accurate" });
-    } finally {
-      job.done();
-      redoing = null;
-      render();
-    }
-  }
-
   const flagged = () => view.captions.flatMap((c) => c.words.filter((w) => w.confidence < 0.5).map((w) => ({ caption: c.id, word: w })));
   function jump(direction: 1 | -1) {
     const all = flagged();
@@ -192,10 +175,6 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
           remove),
       ], { stack: true }),
       wordTools(),
-      section("Caption language", [
-        row("Language", selectField("Language of this caption", "redo-language", [["en", "English"], ["de", "German"], ["id", "Indonesian"]], redoLanguage, (value) => { redoLanguage = value; })),
-        redoing ?? h("div", { class: "buttons" }, h("button", { class: "sm", onclick: () => void redoCaption(c.id) }, "Transcribe this caption again")),
-      ], { stack: true, collapsed: true }),
     ].filter((n): n is HTMLElement => n !== false);
   }
 

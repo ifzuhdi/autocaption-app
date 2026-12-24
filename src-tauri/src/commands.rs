@@ -323,38 +323,6 @@ pub fn names_list(app: tauri::AppHandle, state: State<AppState>) -> Result<Names
     Ok(Names { always: names::load_always(&names_file(&app)?), video })
 }
 
-/// Listens to one caption's stretch again, in the chosen language.
-#[tauri::command]
-pub async fn redo_caption(app: tauri::AppHandle, id: u32, language: String, model: String) -> Result<View> {
-    let state = app.state::<AppState>();
-    let (video, shown, typed) = {
-        let guard = state.lock();
-        let session = guard.as_ref().ok_or_else(no_video)?;
-        let track = session.project.history.as_ref().map(|h| h.present.timeline()).unwrap_or_default();
-        let shown = track.into_iter().find(|c| c.id == id).ok_or_else(|| AppError::new(ErrorKind::Internal, "That caption no longer exists.", "Select another caption."))?;
-        (session.video.clone(), shown, session.project.names.clone())
-    };
-    let request = Request { language, model, names: names::tidy(&[names::load_always(&names_file(&app)?), typed].concat()) };
-    let cancel = state.start_job()?;
-    let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart SubtitleIN."))?.join("work");
-    let handle = app.clone();
-    let from = video.clone();
-    let words = tauri::async_runtime::spawn_blocking(move || {
-        transcribe::range(&from, shown.start, shown.speech_end, &request, &work, &cancel, &mut |p| {
-            let _ = handle.emit("job", p);
-        })
-    })
-    .await;
-    state.end_job();
-    let words = words.map_err(|_| AppError::new(ErrorKind::Internal, "Transcription stopped unexpectedly.", "Try again."))??;
-    change(&state, |session| {
-        if session.video != video {
-            return Err(transcribe::cancelled());
-        }
-        history(session)?.apply(Edit::Redo { id, words })
-    })
-}
-
 /// Puts a word on the list every new video starts with.
 #[tauri::command]
 pub fn add_name(app: tauri::AppHandle, name: String) -> Result<()> {

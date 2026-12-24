@@ -15,6 +15,7 @@ import { brand, topbar } from "./topbar";
 import { createPlayer, type Player } from "./player";
 import { createEditor, type Editor } from "./editor";
 import { progressCard } from "./job";
+import { modelCard } from "./model";
 import type { Opened, Recent, View } from "./types";
 
 interface AppError { message: string; action: string }
@@ -79,7 +80,7 @@ function showStart() {
     h("p", {}, "An export from DaVinci Resolve. Nothing leaves this laptop."),
     h("button", { class: "primary", onclick: pickVideo }, "Choose a video"));
   const recent = h("div", { class: "list" });
-  root.replaceChildren(h("div", { class: "screen" }, topbar({ left: [brand()] }), h("div", { class: "center" }, drop, recent)));
+  root.replaceChildren(h("div", { class: "screen" }, topbar({ left: [brand()] }), h("div", { class: "center" }, drop, modelCard({ primary: false, boxed: true }), recent)));
   void invoke<Recent[]>("recent_videos").then((videos) => {
     if (!videos.length) return;
     recent.append(h("p", {}, "Recent videos"), ...videos.slice(0, 6).map((v) =>

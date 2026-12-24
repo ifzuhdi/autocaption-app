@@ -1,0 +1,62 @@
+[
+    {
+        "text":  "Today",
+        "start":  0.1
+    },
+    {
+        "text":  "we",
+        "start":  0.6
+    },
+    {
+        "text":  "make",
+        "start":  0.765
+    },
+    {
+        "text":  "coffee",
+        "start":  1.05
+    },
+    {
+        "text":  "with",
+        "start":  1.46
+    },
+    {
+        "text":  "fresh",
+        "start":  1.645
+    },
+    {
+        "text":  "water",
+        "start":  2.02
+    },
+    {
+        "text":  "Then",
+        "start":  63.41
+    },
+    {
+        "text":  "we",
+        "start":  63.795
+    },
+    {
+        "text":  "pour",
+        "start":  63.95
+    },
+    {
+        "text":  "it",
+        "start":  64.265
+    },
+    {
+        "text":  "slowly",
+        "start":  64.41
+    },
+    {
+        "text":  "into",
+        "start":  64.925
+    },
+    {
+        "text":  "the",
+        "start":  65.215
+    },
+    {
+        "text":  "cup",
+        "start":  65.305
+    }
+]

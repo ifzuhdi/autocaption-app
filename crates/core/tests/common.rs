@@ -1,6 +1,11 @@
 #![allow(dead_code)]
 use std::path::{Path, PathBuf};
 
+/// Tests that run the real transcriber need the pinned models in the project's `models` folder.
+pub fn need_models() {
+    assert!(subtitlein_core::models::status().ready, "The speech models are missing. Run `npm run models` first.");
+}
+
 /// Makes a small real video with FFmpeg.
 pub fn make_video(dir: &Path, name: &str, size: &str, extra: &[&str]) -> PathBuf {
     let out = dir.join(name);

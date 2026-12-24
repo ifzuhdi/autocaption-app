@@ -4,7 +4,7 @@ use subtitlein_core::error::{AppError, ErrorKind, Result};
 use subtitlein_core::media::{probe, MediaInfo};
 use subtitlein_core::render::Renderer;
 use subtitlein_core::style::Style;
-use subtitlein_core::{ass, fonts, names, proxy};
+use subtitlein_core::{ass, fonts, models, names, proxy};
 use subtitlein_core::templates::{Template, Templates};
 use subtitlein_core::export::{self, Preset};
 use subtitlein_core::project::{self, Project, Recent, RecentVideo};
@@ -19,6 +19,8 @@ pub struct AppState {
     session: Mutex<Option<Session>>,
     /// The cancel switch of the running transcription or export.
     job: Mutex<Option<Arc<AtomicBool>>>,
+    /// The cancel switch of the speech model download, which runs beside anything else.
+    download: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 pub struct Session {
@@ -397,4 +399,60 @@ pub async fn make_preview(app: tauri::AppHandle) -> Result<PathBuf> {
     let copy = made.map_err(|_| AppError::new(ErrorKind::Internal, "The preview stopped unexpectedly.", "Try again."))??;
     allow(&app, &copy)?;
     Ok(copy)
+}
+
+
+#[derive(Serialize)]
+pub struct ModelState {
+    #[serde(flatten)]
+    status: models::Status,
+    /// Free space where the models go, when it can be read.
+    free: Option<u64>,
+    downloading: bool,
+}
+
+/// Whether captions can be made yet, and how much of the speech model is here.
+#[tauri::command]
+pub fn model_status(state: State<AppState>) -> ModelState {
+    let downloading = state.download.lock().unwrap_or_else(|p| p.into_inner()).is_some();
+    ModelState { status: models::status(), free: models::free_space(), downloading }
+}
+
+/// Fetches the speech model into the models folder beside the app. The interface hears `model`
+/// events while it works; the start screen and saved projects work meanwhile.
+#[tauri::command]
+pub async fn download_models(app: tauri::AppHandle) -> Result<()> {
+    let state = app.state::<AppState>();
+    let cancel = {
+        let mut slot = state.download.lock().unwrap_or_else(|p| p.into_inner());
+        if slot.is_some() {
+            return Err(AppError::new(ErrorKind::Internal, "The download is already running.", "Wait for it to finish."));
+        }
+        slot.insert(Arc::new(AtomicBool::new(false))).clone()
+    };
+    let handle = app.clone();
+    let done = tauri::async_runtime::spawn_blocking(move || {
+        let to = models::folder().ok_or_else(|| AppError::new(ErrorKind::Internal, "The app's folder couldn't be found.", "Reinstall SubtitleIN."))?;
+        let status = models::status_of(&to, &models::pinned());
+        let needed = status.total - status.have;
+        if let Some(free) = models::free_space().filter(|&free| free < needed) {
+            let gb = |b: u64| format!("{:.1} GB", b as f64 / 1e9);
+            return Err(AppError::new(ErrorKind::DiskSpace, "Not enough disk space", format!("The download needs {} and {} is free. Free {}, then try again.", gb(needed), gb(free), gb(needed - free))));
+        }
+        // A test server can stand in for the real one.
+        let source = std::env::var("SUBTITLEIN_MODEL_SOURCE").unwrap_or_else(|_| models::SOURCE.into());
+        models::download(&to, &source, &cancel, &mut |p| {
+            let _ = handle.emit("model", p);
+        })
+    })
+    .await;
+    *state.download.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    done.map_err(|_| AppError::new(ErrorKind::Internal, "The download stopped unexpectedly.", "Try again."))?
+}
+
+#[tauri::command]
+pub fn cancel_download(state: State<AppState>) {
+    if let Some(cancel) = state.download.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
+        cancel.store(true, Ordering::Relaxed);
+    }
 }

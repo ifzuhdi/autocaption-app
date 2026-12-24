@@ -58,3 +58,21 @@ def test_only_english_is_offered():
     import transcribe
 
     assert (transcribe.MODEL, transcribe.ALIGNER) == ("large-v3", "facebook/wav2vec2-base-960h")
+
+
+def test_transcribes_without_pyav():
+    """The packaged transcriber ships without PyAV; audio arrives already decoded."""
+    block = (
+        "import sys, runpy\n"
+        "class NoAv:\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name == 'av' or name.startswith('av.'):\n"
+        "            raise ImportError('PyAV is not shipped')\n"
+        "sys.meta_path.insert(0, NoAv())\n"
+        f"sys.argv = [{SCRIPT!r}, '--audio', {os.path.join(HERE, 'fixtures', 'english.wav')!r}]\n"
+        f"runpy.run_path({SCRIPT!r}, run_name='__main__')\n"
+    )
+    out = subprocess.run([sys.executable, "-c", block], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr
+    words = json.loads(out.stdout.splitlines()[-1])["words"]
+    assert "coffee" in [re.sub(r"[^a-z]", "", w["text"].lower()) for w in words]

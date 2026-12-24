@@ -233,3 +233,14 @@ details.more summary .sub { flex: 1; font-size: var(--text-caption); font-weight
 .num.axis { justify-content: flex-start; }
 details.more summary .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prog-line span { font-size: var(--text-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The one-time speech model download: one card, on the start screen and above Generate captions. */
+.model { display: flex; flex-direction: column; gap: 8px; }
+.model h3 { font-size: var(--text-section); font-weight: 600; }
+.model p { font-size: var(--text-label); color: var(--text-2); }
+.model .btns { align-items: center; }
+.model.boxed { width: 640px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.states { display: grid; grid-template-columns: repeat(4, 528px); gap: 32px 24px; margin-top: 40px; }
+.states figure { display: grid; grid-template-columns: 264px 264px; align-content: start; row-gap: 8px; }
+.states figcaption { grid-column: span 2; font-size: var(--text-label); font-weight: 500; color: var(--text-2); }
+.states > figure > div { display: flex; flex-direction: column; background: var(--surface); color: var(--text); }

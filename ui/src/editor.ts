@@ -150,6 +150,12 @@ export function createEditor(video: Opened, first: View, player: Player, go: Cal
 
   function captionsTab(): Node[] {
     const lead = h("div", { class: "lead" }, h("span", { class: "label" }, "Caption mode"), modes.element);
+    if (!view.captions.length && view.no_speech) {
+      return [lead, h("div", { class: "sec" }, h("div", { class: "lead", role: "status" },
+        h("h3", { class: "notice" }, "No speech was found"),
+        h("p", { class: "hint" }, "Check that the video has sound on its audio track, or add captions by hand."),
+        h("div", { class: "buttons" }, h("button", { onclick: addCaption }, "Add caption"))))];
+    }
     const picked = chosen();
     if (!picked.length) return [lead, h("p", { class: "empty" }, "Select a caption on the timeline to edit it.")];
     const remove = h("button", { class: "sm", onclick: () => void edit({ do: "delete", ids: picked.map((c) => c.id) }) }, "Delete");

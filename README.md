@@ -23,7 +23,7 @@ Coming from Autocaption 0.1.x: your recent videos, templates and always-include 
 ## Use
 
 1. Drop your DaVinci export onto the window.
-2. Choose how captions appear and any names to spell correctly. Press **Generate captions**. Speech is transcribed in English.
+2. Choose how captions appear and any names to spell correctly. Press **Generate captions**. Speech is transcribed in English. If no speech is heard, the editor says so and you can add captions by hand.
 3. Fix words on the timeline, style the captions, and save the look as a template.
 4. **Export**. The new file sits beside the original with `_captioned` added.
 

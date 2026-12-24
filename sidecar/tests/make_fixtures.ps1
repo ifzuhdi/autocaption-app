@@ -18,4 +18,15 @@ $p.AppendText("Today the beans were roasted by my friend Rozali.")
 $p.AppendBreak([TimeSpan]::FromSeconds(2))
 $p.AppendText("Thank you for watching, this is Zuhdi.")
 $voice.Speak($p)
+# One second each: a single word, and nothing at all.
+$voice.SetOutputToWaveFile((Join-Path $out "one-word.wav"), $fmt)
+$p = New-Object System.Speech.Synthesis.PromptBuilder
+$p.AppendText("Coffee.")
+$voice.Rate = 4  # fast enough to fit in a second
+$voice.Speak($p)
+$voice.Rate = 0
+$voice.SetOutputToWaveFile((Join-Path $out "short-silence.wav"), $fmt)
+$p = New-Object System.Speech.Synthesis.PromptBuilder
+$p.AppendBreak([TimeSpan]::FromSeconds(1))
+$voice.Speak($p)
 $voice.Dispose()

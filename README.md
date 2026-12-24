@@ -16,7 +16,9 @@ SubtitleIN/
   models/
 ```
 
-Run the installer. It copies the models once (about 3.5 GB, so have 5 GB free). Nothing is downloaded and nothing else needs installing.
+Run the installer. It copies the models once (about 3.5 GB, so have 5 GB free). Nothing else needs installing.
+
+Without the `models` folder, the installer warns you; if you install anyway, the start screen offers to download the speech model once (3.5 GB from Hugging Face, pinned versions, each file checked before use). Saved projects open, edit and export meanwhile; only **Generate captions** waits. After that, captions work without the internet.
 
 Coming from Autocaption 0.1.x: your recent videos, templates and always-include names are copied over at the first start, and projects next to your videos open as before. The old app and its data are left as they are.
 

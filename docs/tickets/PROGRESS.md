@@ -17,7 +17,7 @@ One line per ticket. Status: todo, in progress, merged or skipped.
 | 11 | feat: say when no speech was found | merged | [#72](https://github.com/ifzuhdi/autocaption-app/pull/72) | message + Add caption when nothing was heard; player length shown on open |
 | 12 | fix: stop the export when the app closes | merged | [#70](https://github.com/ifzuhdi/autocaption-app/pull/70) | ffmpeg ends with the app; partial export cleaned on close or next start; cancel within 1 s |
 | 13 | fix: check free space before transcribing | merged | [#69](https://github.com/ifzuhdi/autocaption-app/pull/69) | transcription checks free space first and says how much is needed |
-| 14 | feat: download the speech models on first launch | todo | | |
+| 14 | feat: download the speech models on first launch | merged | [#74](https://github.com/ifzuhdi/autocaption-app/pull/74) | 11 pinned files checked by SHA-256; card on start and setup; real 3.5 GB download in 332 s, cancel in 0.23 s |
 | 15 | feat: resume and recover the model download | todo | | |
 | 16 | chore: fetch the development models with one command | todo | | |
 | 17 | feat: installer states the space needed and asks about models | todo | | |

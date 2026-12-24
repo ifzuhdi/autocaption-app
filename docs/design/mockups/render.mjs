@@ -2,7 +2,7 @@
 //   node docs/design/mockups/render.mjs              every page
 //   node docs/design/mockups/render.mjs 01-start     just these pages
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -77,7 +77,9 @@ try {
   for (const page of pages) {
     await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await send("Page.navigate", { url: pathToFileURL(join(here, `${page}.html`)).href });
-    for (let i = 0; i < 100 && !(await run("document.readyState === 'complete' && document.body.classList.contains('board')")); i++) await wait(100);
+    let drawn = false;
+    for (let i = 0; i < 100 && !drawn; i++, await wait(100)) drawn = await run("document.readyState === 'complete' && document.body.classList.contains('board')");
+    if (!drawn) throw new Error(`${page} did not draw; open it in a browser to see why`);
     await run("document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))))");
     await wait(400);
     const failures = await run(`(${contrast})()`);
@@ -92,5 +94,7 @@ try {
   socket.close();
   process.exitCode = bad ? 1 : 0;
 } finally {
-  chrome.kill();
+  const gone = new Promise((r) => chrome.once("exit", r));
+  if (chrome.kill()) await gone;
+  rmSync(profile, { recursive: true, force: true, maxRetries: 10 });
 }

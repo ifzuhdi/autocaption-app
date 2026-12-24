@@ -149,14 +149,15 @@ def test_fast_speech_gives_every_word_in_order_without_overlaps():
     assert "alignment failed" not in log and peak < 4e9
 
 
-def test_four_minutes_of_silence_stay_under_4_gb(tmp_path):
+def test_four_minutes_of_quiet_room_stay_under_4_gb(tmp_path):
     """One sentence from the speech model can span the whole silence; it is aligned in pieces."""
     a = read_wav(os.path.join(HERE, "fixtures", "long-silence.wav"))
     cut, extra = 30 * 16000, 180
     clip = tmp_path / "four-minutes.wav"
     with wave.open(str(clip), "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
-        w.writeframes(np.concatenate([a[:cut], np.zeros(extra * 16000, np.int16), a[cut:]]).tobytes())
+        hiss = np.random.default_rng(1).normal(0, 30, extra * 16000).astype(np.int16)  # a quiet room, not digital silence
+        w.writeframes(np.concatenate([a[:cut], hiss, a[cut:]]).tobytes())
     reference = [dict(r, start=r["start"] + (extra if r["start"] > 30 else 0)) for r in spoken("long-silence")]
     words, log, peak = run_measured(clip)
     assert_timed_like(words, reference)

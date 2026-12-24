@@ -6,7 +6,7 @@ One line per ticket. Status: todo, in progress, merged or skipped.
 |---|---|---|---|---|
 | 01 | docs: design the model download screen | merged | [#61](https://github.com/ifzuhdi/autocaption-app/pull/61) | Seven states drawn; adds a mockup render and contrast script |
 | 02 | docs: update the mockups for English only | merged | [#62](https://github.com/ifzuhdi/autocaption-app/pull/62) | Removed options and personal name; new no-speech page |
-| 03 | docs: bring the hierarchy note up to date | todo | | |
+| 03 | docs: bring the hierarchy note up to date | merged | [#63](https://github.com/ifzuhdi/autocaption-app/pull/63) | Describes 1.0 screens |
 | 04 | refactor: rename the app to SubtitleIN | todo | | |
 | 05 | feat: carry over settings from Autocaption | todo | | |
 | 06 | feat: write a format number into projects | todo | | |

@@ -168,7 +168,7 @@ pub async fn transcribe(app: tauri::AppHandle, mut request: Request, mode: Mode,
         let mut document = Document::new(words, default_settings(&media, mode));
         // The default template for this shape of video gives the look; the chosen mode stays.
         if let Some(template) = templates(&app)?.default_for(media.vertical) {
-            document.apply(&Edit::Template { template: Template { mode, ..template.clone() } })?;
+            document.apply(&Edit::Template { template: Box::new(Template { mode, ..template.clone() }) })?;
         }
         if let Some(previous) = &session.project.history {
             document.style = previous.present.style.clone();

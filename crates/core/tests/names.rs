@@ -4,7 +4,7 @@ use subtitlein_core::names::correct;
 
 fn heard(words: &[(&str, f32)]) -> Vec<Word> {
     words.iter().enumerate().map(|(i, (t, c))| {
-        let mut w = Word::new(*t, i as f64, i as f64 + 0.5);
+        let mut w = Word::new(t, i as f64, i as f64 + 0.5);
         w.id = i as u32 + 1;
         w.confidence = *c as _;
         w

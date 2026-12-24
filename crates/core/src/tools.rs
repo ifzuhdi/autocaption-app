@@ -27,10 +27,8 @@ pub fn command(tool: &str) -> Result<Command> {
     Ok(c)
 }
 
-pub fn hide_window(_c: &mut Command) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        _c.creation_flags(0x0800_0000);
-    }
+/// No console window flashes up for a helper tool.
+pub fn hide_window(c: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    c.creation_flags(0x0800_0000);
 }

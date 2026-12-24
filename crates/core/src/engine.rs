@@ -230,7 +230,7 @@ pub enum Edit {
     /// How long a pause may be before the caption clears.
     Pause { seconds: f64 },
     /// Use a saved look. Captions styled on their own keep their changes.
-    Template { template: Template },
+    Template { template: Box<Template> },
 }
 
 fn missing() -> AppError {

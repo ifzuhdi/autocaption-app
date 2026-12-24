@@ -116,8 +116,10 @@ DEPS = ROOT / "release" / "deps"  # sources scripts/build-ctranslate2.ps1 compil
 
 def built():
     """CTranslate2 and what is compiled into it, from the sources the build script used."""
-    ct2 = sorted(DEPS.glob("CTranslate2-*"))[-1]
-    onednn = sorted(DEPS.glob("oneDNN-*"))[-1]
+    script = (ROOT / "scripts" / "build-ctranslate2.ps1").read_text(encoding="utf-8")
+    version = lambda name: re.search(rf'^\${name} = "([^"]+)"', script, re.M).group(1)
+    ct2 = DEPS / f"CTranslate2-{version('ct2Version')}"
+    onednn = DEPS / f"oneDNN-{version('onednnVersion')}"
     third = ct2 / "third_party"
 
     def header(path):

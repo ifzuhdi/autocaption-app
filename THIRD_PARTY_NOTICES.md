@@ -123,8 +123,6 @@ The speech step runs in a private copy of Python inside the install folder.
 | Package | Version | Author | License |
 |---|---|---|---|
 | Python | 3.10 | Python Software Foundation | PSF-2.0 |
-| annotated-doc | 0.0.6 | Sebastián Ramírez | MIT |
-| annotated-types | 0.8.0 | Adrian Garcia Badaracco | MIT |
 | anyio | 4.16.0 | Alex Grönholm | MIT |
 | click | 8.5.1 | see PyPI | BSD-3-Clause |
 | colorama | 0.4.6 | Jonathan Hartley | BSD License |
@@ -143,41 +141,39 @@ The speech step runs in a private copy of Python inside the install folder.
 | humanfriendly | 10.1 | Peter Odding | MIT |
 | idna | 3.22 | Kim Davies | BSD-3-Clause |
 | iniconfig | 2.3.1 | Ronny Pfannschmidt | MIT |
-| Jinja2 | 3.1.6 | see PyPI | BSD License |
-| markdown-it-py | 4.4.0 | Chris Sewell | MIT License |
-| MarkupSafe | 3.0.4 | see PyPI | BSD-3-Clause |
-| mdurl | 0.1.2 | Taneli Hukkinen | MIT License |
 | mpmath | 1.3.0 | Fredrik Johansson | BSD |
-| networkx | 3.4.2 | Aric Hagberg | BSD License |
 | numpy | 2.2.6 | Travis E. Oliphant et al. | BSD License |
 | onnxruntime | 1.23.2 | Microsoft Corporation | MIT License |
 | packaging | 26.4 | Donald Stufft | Apache-2.0 OR BSD-2-Clause |
 | pluggy | 1.7.0 | Holger Krekel | MIT |
 | protobuf | 7.37.1 | protobuf@googlegroups.com | BSD-3-Clause |
 | psutil | 7.2.2 | Giampaolo Rodola | BSD-3-Clause |
-| pydantic | 2.14.4 | Samuel Colvin | MIT |
-| pydantic_core | 2.50.5 | Samuel Colvin | MIT |
 | Pygments | 2.21.0 | Georg Brandl | BSD-2-Clause |
 | pyreadline3 | 3.6.1 | Gary Bishop, Jack Trainor | BSD-3-Clause |
 | PyYAML | 6.0.5 | Kirill Simonov | MIT |
-| regex | 2026.9.29 | Matthew Barnett | Apache-2.0 AND CNRI-Python |
-| rich | 15.0.0 | Will McGugan | MIT |
 | safetensors | 0.8.0 | Nicolas Patry | Apache Software License |
 | setuptools | 84.2.1 | Python Packaging Authority | MIT |
-| shellingham | 1.5.4 | Tzu-ping Chung | ISC License |
 | sympy | 1.14.0 | SymPy development team | BSD |
 | tokenizers | 0.23.3 | Nicolas Patry | Apache Software License |
 | tomli | 2.5.0 | Taneli Hukkinen | MIT |
-| torch | 2.14.1 | PyTorch Team | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Cla… |
-| torchaudio | 2.11.1 | Soumith Chintala, David Pollack, Sean Naren, Peter Goldsbor… | BSD License |
 | tqdm | 4.70.2 | see PyPI | MPL-2.0 AND MIT |
-| transformers | 5.20.2 | The Hugging Face team (past and future) with the help of al… | Apache 2.0 License |
 | truststore | 0.10.5 | Seth Michael Larson | MIT |
-| typer | 0.29.1 | Sebastián Ramírez | MIT |
 | typing_extensions | 4.16.0 | Guido van Rossum, Jukka Lehtosalo, Łukasz Langa, Michael Lee | PSF-2.0 |
-| typing-inspection | 0.4.5 | Victorien Plot | MIT |
 
-`torch` and `ctranslate2` include the Intel OpenMP runtime (`libiomp5md.dll`), which Intel licenses under the Intel End User License Agreement for Developer Tools. `numpy` includes OpenBLAS (BSD-3-Clause) and the Microsoft Visual C++ runtime.
+`numpy` includes OpenBLAS (BSD-3-Clause) and the Microsoft Visual C++ runtime. Word timing runs Meta's wav2vec2 model in NumPy (`sidecar/wav2vec2.py`), so no deep learning framework is shipped.
+
+### CTranslate2, built from source
+
+The speech engine, CTranslate2, is compiled from source by `scripts/build-ctranslate2.ps1`. The wheel on PyPI includes Intel's MKL and Intel's OpenMP runtime, which are under Intel licenses; this build uses oneDNN (Apache-2.0) for the math and Microsoft's OpenMP runtime (`vcomp140.dll`, from the Visual C++ redistributable) instead. No Intel-licensed binary is shipped.
+
+| Component | Version | Author | License |
+|---|---|---|---|
+| CTranslate2 | 4.9.4 | SYSTRAN, OpenNMT | MIT |
+| oneDNN | 3.14.2 | Intel Corporation and contributors | Apache-2.0 (Xbyak, ittnotify: BSD-3-Clause; Boost hashing: BSL-1.0) |
+| spdlog (with fmt) | bundled | Gabi Melman; Victor Zverovich | MIT |
+| cpu_features | bundled | Google LLC | Apache-2.0 |
+| BS::thread_pool | bundled | Barak Shoshany | MIT |
+| avx_mathfun, avx512_mathfun | bundled | Julien Pommier; Marcin Junczys-Dowmunt and others | zlib, MIT, BSD-2-Clause |
 
 ## Interface
 

@@ -59,7 +59,8 @@ def python():
     # Only these folders are searched: nothing from a Python installed on the laptop.
     version = f"python{sys.version_info.major}{sys.version_info.minor}"
     (out / f"{version}._pth").write_text("DLLs\nLib\nLib\\site-packages\n..\n", encoding="ascii")
-    shutil.copy2(ROOT / "sidecar" / "transcribe.py", STAGE / "sidecar" / "transcribe.py")
+    for script in ("transcribe.py", "download.py", "models.json"):
+        shutil.copy2(ROOT / "sidecar" / script, STAGE / "sidecar" / script)
 
 
 def runtime():

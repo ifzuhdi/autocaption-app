@@ -72,3 +72,23 @@ fn cancel_stops_the_download_within_two_seconds() {
     }
     assert!(started.elapsed() < Duration::from_secs(5), "cancelled at 3 s");
 }
+
+#[test]
+fn part_files_count_as_saved() {
+    let d = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(d.path().join("large-v3")).unwrap();
+    std::fs::write(d.path().join("large-v3/model.bin.part"), b"123").unwrap();
+    let s = models::status_of(d.path(), &list());
+    assert!(!s.ready && s.have == 0 && s.saved == 3);
+    std::fs::write(d.path().join("large-v3/model.bin.part"), b"1234567").unwrap();
+    assert_eq!(models::status_of(d.path(), &list()).saved, 0, "a part longer than its file is started over");
+}
+
+#[test]
+fn too_little_space_says_how_much_is_missing() {
+    let s = models::Status { ready: false, have: 500_000_000, saved: 1_000_000_000, total: 3_468_445_897 };
+    let short = models::short_of_space(&s, 1_100_000_000).unwrap();
+    assert_eq!(short.message, "Not enough disk space");
+    assert_eq!(short.action, "The download needs 2.0 GB and 1.1 GB is free. Free 0.9 GB, then try again.");
+    assert!(models::short_of_space(&s, 2_000_000_000).is_none());
+}

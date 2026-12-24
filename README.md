@@ -46,11 +46,17 @@ Needs Rust, Node.js, the Microsoft C++ build tools, MSYS2 with `mingw-w64-ucrt-x
 npm install
 ```
 
+The speech models (3.5 GB, the same pinned files the app downloads) go into the ignored `models` folder:
+
+```powershell
+npm run models
+```
+
 ```powershell
 npm run app
 ```
 
-All tests:
+All tests (the transcriber's tests stop with a reminder if `npm run models` hasn't been run):
 
 ```powershell
 npm test

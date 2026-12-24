@@ -10,7 +10,7 @@ One line per ticket. Status: todo, in progress, merged or skipped.
 | 04 | refactor: rename the app to SubtitleIN | merged | [#64](https://github.com/ifzuhdi/autocaption-app/pull/64) | Installer builds and app walked in both themes |
 | 05 | feat: carry over settings from Autocaption | merged | [#65](https://github.com/ifzuhdi/autocaption-app/pull/65) | new identifier; recents, templates and names copied once from the old folder |
 | 06 | feat: write a format number into projects | merged | [#66](https://github.com/ifzuhdi/autocaption-app/pull/66) | projects carry format 1; 0.1.5 fixtures pinned by tests |
-| 07 | refactor: remove redo caption | todo | | |
+| 07 | refactor: remove redo caption | merged | [#67](https://github.com/ifzuhdi/autocaption-app/pull/67) | per-caption transcription removed; whole-video transcribe and undo/redo stay |
 | 08 | feat: transcribe in English with one model | todo | | |
 | 09 | chore: stop shipping PyAV and cuDNN | todo | | |
 | 10 | fix: keep word timing across long silences | todo | | |

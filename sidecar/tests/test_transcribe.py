@@ -76,3 +76,12 @@ def test_transcribes_without_pyav():
     assert out.returncode == 0, out.stderr
     words = json.loads(out.stdout.splitlines()[-1])["words"]
     assert "coffee" in [re.sub(r"[^a-z]", "", w["text"].lower()) for w in words]
+
+
+def test_a_one_second_clip_with_one_word_gives_that_word():
+    words = run("one-word.wav")[-1]["words"]
+    assert [re.sub(r"[^a-z]", "", w["text"].lower()) for w in words] == ["coffee"]
+
+
+def test_a_one_second_clip_without_speech_gives_no_words():
+    assert run("short-silence.wav")[-1] == {"type": "result", "words": []}

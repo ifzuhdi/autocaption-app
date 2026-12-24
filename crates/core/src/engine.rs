@@ -370,6 +370,13 @@ impl Document {
             || mine != grouped.iter().map(|c| &c.words).collect::<Vec<_>>()
     }
 
+    /// The transcriber heard no words at all: only captions added by hand, if any. Words
+    /// deleted later still count as heard.
+    pub fn heard_nothing(&self) -> bool {
+        let added = self.added_words();
+        self.words.iter().all(|w| added.contains(&w.id))
+    }
+
     fn added_words(&self) -> std::collections::HashSet<u32> {
         self.captions.iter().filter(|c| c.added).flat_map(|c| c.words.iter().copied()).collect()
     }

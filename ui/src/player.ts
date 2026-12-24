@@ -16,6 +16,7 @@ export function createPlayer(src: string, fps: number) {
   const listeners: ((t: number) => void)[] = [];
   let reverse = 0;
   let last = -1;
+  let length_shown = NaN;
   let shown = false;
 
   const stopReverse = () => { clearInterval(reverse); reverse = 0; };
@@ -30,8 +31,10 @@ export function createPlayer(src: string, fps: number) {
   const tick = () => {
     if (!alive) return;
     const t = video.currentTime;
-    if (t !== last) {
+    // Also when the length arrives: it isn't known yet when the video first shows.
+    if (t !== last || !Object.is(video.duration, length_shown)) {
       last = t;
+      length_shown = video.duration;
       const part = video.duration ? t / video.duration : 0;
       seek.value = String(part);
       seek.style.setProperty("--v", `${part * 100}%`);

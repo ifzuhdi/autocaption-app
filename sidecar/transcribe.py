@@ -13,12 +13,9 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 import numpy as np
 
 RATE = 16000
-MODELS = {"accurate": "large-v3", "fast": "large-v3-turbo"}
-ALIGNERS = {
-    "en": "facebook/wav2vec2-base-960h",
-    "de": "jonatasgrosman/wav2vec2-large-xlsr-53-german",
-    "id": "cahya/wav2vec2-large-xlsr-indonesian",
-}
+LANGUAGE = "en"
+MODEL = "large-v3"
+ALIGNER = "facebook/wav2vec2-base-960h"
 UNSURE = 0.3
 
 
@@ -63,18 +60,10 @@ def threads():
     return psutil.cpu_count(logical=False) or 4
 
 
-def speech_pieces(audio):
-    """Stretches of speech between pauses, for detecting the language of each."""
-    from faster_whisper.vad import VadOptions, get_speech_timestamps
-
-    found = get_speech_timestamps(audio, VadOptions(min_silence_duration_ms=500, max_speech_duration_s=20))
-    return [(p["start"], p["end"]) for p in found]
-
-
-def run_whisper(model, audio, language, names, offset=0.0, on_progress=None):
-    segments, info = model.transcribe(
+def run_whisper(model, audio, names, on_progress=None):
+    segments, _ = model.transcribe(
         audio,
-        language=language,
+        language=LANGUAGE,
         hotwords=", ".join(names) or None,
         word_timestamps=True,
         vad_filter=True,
@@ -84,47 +73,35 @@ def run_whisper(model, audio, language, names, offset=0.0, on_progress=None):
     out = []
     for s in segments:
         words = [
-            {"text": w.word.strip(), "start": offset + w.start, "end": offset + w.end, "confidence": round(float(w.probability), 3), "language": language or info.language}
+            {"text": w.word.strip(), "start": w.start, "end": w.end, "confidence": round(float(w.probability), 3), "language": LANGUAGE}
             for w in (s.words or [])
             if w.word.strip()
         ]
         if words:
-            out.append({"start": offset + s.start, "end": offset + s.end, "language": words[0]["language"], "words": words})
+            out.append({"start": s.start, "end": s.end, "words": words})
         if on_progress:
             on_progress(s.end / max(len(audio) / RATE, 0.001))
     return out
 
 
-def transcribe(audio, language, model_name, names):
+def transcribe(audio, names):
     from faster_whisper import WhisperModel
 
     stage = Stage("loading")
-    model = WhisperModel(model_path(MODELS[model_name]), device="cpu", compute_type="int8", cpu_threads=threads())
+    model = WhisperModel(model_path(MODEL), device="cpu", compute_type="int8", cpu_threads=threads())
     stage.at(1)
-    stage = Stage("transcribing")
-    if language != "mixed":
-        return run_whisper(model, audio, language, names, on_progress=stage.at)
-    pieces = speech_pieces(audio)
-    segments = []
-    for n, (a, b) in enumerate(pieces):
-        piece = audio[a:b]
-        _, _, probabilities = model.detect_language(piece)
-        chances = dict(probabilities)
-        best = max(("en", "de", "id"), key=lambda c: chances.get(c, 0.0))
-        segments += run_whisper(model, piece, best, names, offset=a / RATE)
-        stage.at((n + 1) / len(pieces))
-    return segments
+    return run_whisper(model, audio, names, on_progress=Stage("transcribing").at)
 
 
 class Aligner:
     """Snaps words to the audio with a wav2vec2 model (CTC forced alignment)."""
 
-    def __init__(self, language):
+    def __init__(self):
         import torch
         from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
         torch.set_num_threads(threads())
-        path = model_path(ALIGNERS[language])
+        path = model_path(ALIGNER)
         self.processor = Wav2Vec2Processor.from_pretrained(path)
         self.model = Wav2Vec2ForCTC.from_pretrained(path).eval()
         self.vocab = self.processor.tokenizer.get_vocab()
@@ -176,23 +153,17 @@ class Aligner:
 
 def align(audio, segments):
     stage = Stage("aligning")
-    aligner, loaded = None, None
-    done = 0
-    # One alignment model in memory at a time, so work language by language.
-    for segment in sorted(segments, key=lambda s: s["language"]):
-        language = segment["language"]
-        if language != loaded:
-            loaded, aligner = language, None
-            try:
-                aligner = Aligner(language) if language in ALIGNERS else None
-            except Exception as error:
-                print(f"no alignment model for {language}: {error}", file=sys.stderr)
+    try:
+        aligner = Aligner()
+    except Exception as error:
+        print(f"no alignment model: {error}", file=sys.stderr)
+        aligner = None
+    for done, segment in enumerate(segments, 1):
         if aligner:
             aligner.align(audio, segment["words"])
         else:
             for word in segment["words"]:
                 word["confidence"] = min(word["confidence"], UNSURE)
-        done += 1
         stage.at(done / len(segments))
 
 
@@ -209,8 +180,6 @@ def tidy(segments):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--audio", required=True)
-    parser.add_argument("--language", default="en", choices=["en", "de", "id", "mixed"])
-    parser.add_argument("--model", default="accurate", choices=sorted(MODELS))
     parser.add_argument("--names", help="UTF-8 file with one name or term per line")
     args = parser.parse_args()
     try:
@@ -219,7 +188,7 @@ def main():
             with open(args.names, encoding="utf-8") as f:
                 names = [line.strip() for line in f if line.strip()]
         audio = read_audio(args.audio)
-        segments = transcribe(audio, args.language, args.model, names)
+        segments = transcribe(audio, names)
         import gc
 
         gc.collect()  # the speech model is gone before an alignment model loads
@@ -227,7 +196,7 @@ def main():
             align(audio, segments)
         emit("result", words=tidy(segments))
     except MemoryError:
-        emit("error", message="The laptop ran out of memory while transcribing.", action="Close other programs and try again, or choose the fast draft model.")
+        emit("error", message="The laptop ran out of memory while transcribing.", action="Close other programs, then try again.")
         sys.exit(1)
     except Exception as error:
         print(repr(error), file=sys.stderr)

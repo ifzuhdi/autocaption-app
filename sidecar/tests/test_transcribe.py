@@ -15,7 +15,7 @@ SCRIPT = os.path.join(HERE, "..", "transcribe.py")
 
 
 def run(clip, *extra):
-    out = subprocess.run([sys.executable, SCRIPT, "--audio", os.path.join(HERE, "fixtures", clip), "--model", "fast", *extra], capture_output=True, text=True, encoding="utf-8")
+    out = subprocess.run([sys.executable, SCRIPT, "--audio", os.path.join(HERE, "fixtures", clip), *extra], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr
     return [json.loads(line) for line in out.stdout.splitlines()]
 
@@ -50,14 +50,11 @@ def test_silence_invents_no_words():
     assert run("silence.wav")[-1] == {"type": "result", "words": []}
 
 
-@pytest.mark.parametrize("language", ["de", "id"])
-def test_the_word_timing_model_for_each_language_loads(language):
-    out = subprocess.run([sys.executable, SCRIPT, "--audio", os.path.join(HERE, "fixtures", "english.wav"), "--model", "fast", "--language", language], capture_output=True, text=True, encoding="utf-8")
-    events = [json.loads(line) for line in out.stdout.splitlines()]
-    assert events[-1]["type"] == "result" and events[-1]["words"], out.stderr
-    assert "no alignment model" not in out.stderr and "alignment failed" not in out.stderr, out.stderr
+def test_only_english_is_offered():
+    """1.0 transcribes English with large-v3 and one aligner; the old choices are gone."""
+    out = subprocess.run([sys.executable, SCRIPT, "--audio", os.path.join(HERE, "fixtures", "silence.wav"), "--language", "de"], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode != 0 and "unrecognized arguments" in out.stderr
+    sys.path.insert(0, os.path.join(HERE, ".."))
+    import transcribe
 
-
-def test_mixed_takes_english_speech_as_english():
-    words = run("english.wav", "--language", "mixed")[-1]["words"]
-    assert words and {w["language"] for w in words} == {"en"}
+    assert (transcribe.MODEL, transcribe.ALIGNER) == ("large-v3", "facebook/wav2vec2-base-960h")

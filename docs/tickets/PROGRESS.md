@@ -4,7 +4,7 @@ One line per ticket. Status: todo, in progress, merged or skipped.
 
 | # | Title | Status | PR | Note |
 |---|---|---|---|---|
-| 01 | docs: design the model download screen | in progress | | |
+| 01 | docs: design the model download screen | merged | [#61](https://github.com/ifzuhdi/autocaption-app/pull/61) | Seven states drawn; adds a mockup render and contrast script |
 | 02 | docs: update the mockups for English only | todo | | |
 | 03 | docs: bring the hierarchy note up to date | todo | | |
 | 04 | refactor: rename the app to SubtitleIN | todo | | |

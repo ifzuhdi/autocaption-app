@@ -3,6 +3,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { section } from "./controls";
 import { h, MODE_NAMES, segmented } from "./dom";
 import { progressCard } from "./job";
+import { modelCard, modelReady, watchModel } from "./model";
 import type { Player } from "./player";
 import { fileName, topbar } from "./topbar";
 import type { Library, Mode, Opened, View } from "./types";
@@ -48,7 +49,7 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
     try {
       done.onDone(await invoke<View>("transcribe", { request: { names: lines(videoNames) }, mode, always: lines(alwaysNames) }));
     } catch (e) {
-      foot.replaceChildren(action, estimate);
+      showFoot();
       done.onError(e);
     } finally {
       panel.classList.remove("busy");
@@ -56,7 +57,16 @@ export function showSetup(video: Opened, player: Player, done: Callbacks): HTMLE
     }
   }
   const action = h("button", { class: "primary block", onclick: start }, "Generate captions");
-  foot.append(action, estimate);
+  // Only Generate captions waits for the speech model; the card above it says why.
+  const card = modelCard();
+  const showFoot = () => {
+    action.disabled = !modelReady();
+    action.classList.toggle("primary", modelReady());
+    action.title = modelReady() ? "" : "Waits for the speech model download";
+    foot.replaceChildren(card, action, ...(modelReady() ? [estimate] : []));
+  };
+  const stop = watchModel(() => { if (!foot.isConnected) return stop(); if (foot.contains(action)) showFoot(); });
+  showFoot();
 
   const modeHint = h("p", { class: "hint" }, HINTS[mode]);
   const modes = segmented("Caption mode", MODE_NAMES as [Mode, string][], mode, (value) => { mode = value; modeHint.textContent = HINTS[value]; return true; }, true);

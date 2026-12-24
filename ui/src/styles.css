@@ -237,6 +237,12 @@ details.more[open] > summary .i { transform: rotate(180deg); }
 .center > .job { width: min(440px, 100%); }
 .progress { height: 3px; border-radius: 2px; background: var(--fill-hover); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent); transition: width var(--slow) var(--ease); }
+
+/* The one-time speech model download: one card, on the start screen and above Generate captions. */
+.model { display: flex; flex-direction: column; gap: 8px; }
+.model h3 { font-size: var(--text-section); font-weight: 600; }
+.model p { font-size: var(--text-label); color: var(--text-2); }
+.model.boxed { width: min(640px, 100%); padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
 .job .buttons { flex-wrap: nowrap; min-height: var(--control); }
 .job .buttons > span:first-child { font-size: var(--text-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

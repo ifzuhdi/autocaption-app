@@ -33,7 +33,10 @@ struct Heard {
 #[serde(tag = "type", rename_all = "lowercase")]
 enum Message {
     Progress(Progress),
-    Result { words: Vec<Heard> },
+    Result {
+        #[serde(default)]
+        words: Vec<Heard>,
+    },
     Error { message: String, action: String },
 }
 
@@ -124,14 +127,14 @@ pub fn run(mut command: Command, stall: Duration, cancel: &AtomicBool, progress:
     }
 }
 
-/// Where Python and the transcriber are: beside the installed app, else in the checkout.
-fn sidecar() -> Result<(PathBuf, PathBuf)> {
+/// Where Python and a sidecar script are: beside the installed app, else in the checkout.
+pub(crate) fn sidecar_script(name: &str) -> Result<(PathBuf, PathBuf)> {
     let beside = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
     let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../sidecar");
     let candidates = beside
         .into_iter()
-        .map(|d| (d.join("sidecar/python/python.exe"), d.join("sidecar/transcribe.py")))
-        .chain([(checkout.join(".venv/Scripts/python.exe"), checkout.join("transcribe.py"))]);
+        .map(|d| (d.join("sidecar/python/python.exe"), d.join("sidecar").join(name)))
+        .chain([(checkout.join(".venv/Scripts/python.exe"), checkout.join(name))]);
     for (python, script) in candidates {
         if python.is_file() && script.is_file() {
             return Ok((python, script));
@@ -140,10 +143,13 @@ fn sidecar() -> Result<(PathBuf, PathBuf)> {
     Err(AppError::new(ErrorKind::ToolMissing, "The transcriber is missing.", "Reinstall SubtitleIN."))
 }
 
-/// The models folder shipped beside the installed app, when there is one.
-fn models() -> Option<PathBuf> {
-    let beside = std::env::current_exe().ok()?.parent()?.join("models");
-    beside.is_dir().then_some(beside)
+fn sidecar() -> Result<(PathBuf, PathBuf)> {
+    sidecar_script("transcribe.py")
+}
+
+/// Running from a developer's checkout, with its own Python, rather than an installed copy.
+pub(crate) fn from_checkout() -> bool {
+    sidecar().is_ok_and(|(python, _)| !std::env::current_exe().ok().and_then(|e| e.parent().map(|d| python.starts_with(d))).unwrap_or(false))
 }
 
 /// Pulls the sound out of the video as the transcriber wants it.
@@ -178,11 +184,8 @@ fn amount(bytes: u64) -> String {
 /// The whole video, `duration` seconds long.
 pub fn video(video: &Path, duration: f64, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
     let (python, script) = sidecar()?;
-    // An installed copy carries its own models; say plainly if they didn't arrive whole.
-    if let Some(folder) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
-        if python.starts_with(&folder) {
-            crate::models::check(&folder.join("models"))?;
-        }
+    if !from_checkout() && !crate::models::status().ready {
+        return Err(AppError::new(ErrorKind::ToolMissing, "The speech model isn't downloaded yet.", "Download it from the start screen, then try again."));
     }
     std::fs::create_dir_all(work).map_err(|e| failed(format!("A working folder couldn't be made ({e})."), "Check that your disk isn't full."))?;
     let needed = space_needed(duration);
@@ -202,7 +205,7 @@ pub fn video(video: &Path, duration: f64, request: &Request, work: &Path, cancel
     let mut command = Command::new(python);
     command.arg("-u").arg(script).arg("--audio").arg(&audio);
     command.env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1");
-    if let Some(models) = models() {
+    if let Some(models) = crate::models::ready_folder() {
         command.env("SUBTITLEIN_MODELS", models);
     }
     let names = work.join("names.txt");

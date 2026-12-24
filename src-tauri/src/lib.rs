@@ -17,7 +17,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![commands::open_video, commands::recent_videos, commands::transcribe, commands::cancel_job, commands::make_preview, commands::add_name, commands::names_list, commands::template_library, commands::list_fonts, commands::edit, commands::step, commands::export_info, commands::export_video, commands::render_frame])
+        .invoke_handler(tauri::generate_handler![commands::open_video, commands::recent_videos, commands::transcribe, commands::cancel_job, commands::make_preview, commands::add_name, commands::names_list, commands::template_library, commands::list_fonts, commands::edit, commands::step, commands::export_info, commands::export_video, commands::render_frame, commands::model_status, commands::download_models, commands::cancel_download])
         .build(tauri::generate_context!())
         .expect("SubtitleIN could not start")
         .run(|app, event| {

@@ -16,7 +16,7 @@ One line per ticket. Status: todo, in progress, merged or skipped.
 | 10 | fix: keep word timing across long silences | todo | | |
 | 11 | feat: say when no speech was found | todo | | |
 | 12 | fix: stop the export when the app closes | todo | | |
-| 13 | fix: check free space before transcribing | todo | | |
+| 13 | fix: check free space before transcribing | merged | [#69](https://github.com/ifzuhdi/autocaption-app/pull/69) | transcription checks free space first and says how much is needed |
 | 14 | feat: download the speech models on first launch | todo | | |
 | 15 | feat: resume and recover the model download | todo | | |
 | 16 | chore: fetch the development models with one command | todo | | |

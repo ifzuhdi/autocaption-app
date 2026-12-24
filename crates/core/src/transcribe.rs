@@ -162,8 +162,21 @@ fn extract_audio(video: &Path, to: &Path) -> Result<()> {
     ok.then_some(()).ok_or_else(|| failed("The sound couldn't be read from this video.", "Check that the export has an audio track, then try again."))
 }
 
-/// The whole video.
-pub fn video(video: &Path, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
+/// Room the sound of `duration` seconds takes as 16 kHz mono, plus the transcriber's own files.
+fn space_needed(duration: f64) -> u64 {
+    (duration.max(0.0) * 32_000.0) as u64 + 50_000_000
+}
+
+fn amount(bytes: u64) -> String {
+    if bytes < 1_000_000_000 {
+        format!("{} MB", bytes.div_ceil(1_000_000))
+    } else {
+        format!("{:.1} GB", bytes as f64 / 1e9)
+    }
+}
+
+/// The whole video, `duration` seconds long.
+pub fn video(video: &Path, duration: f64, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
     let (python, script) = sidecar()?;
     // An installed copy carries its own models; say plainly if they didn't arrive whole.
     if let Some(folder) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
@@ -172,6 +185,14 @@ pub fn video(video: &Path, request: &Request, work: &Path, cancel: &AtomicBool, 
         }
     }
     std::fs::create_dir_all(work).map_err(|e| failed(format!("A working folder couldn't be made ({e})."), "Check that your disk isn't full."))?;
+    let needed = space_needed(duration);
+    if fs4::available_space(work).is_ok_and(|free| free < needed) {
+        return Err(AppError::new(
+            ErrorKind::DiskSpace,
+            format!("There isn't enough free space to transcribe: about {} is needed.", amount(needed)),
+            "Free some space on your system drive, then try again.",
+        ));
+    }
     progress(&Progress { stage: "preparing".into(), fraction: 0.0, eta: None });
     let audio = work.join("audio.wav");
     extract_audio(video, &audio)?;

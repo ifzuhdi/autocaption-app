@@ -70,7 +70,7 @@ fn unusual_names_late_in_a_clip_are_spelled_as_listed() {
     use subtitlein_core::transcribe::{self, Request};
     let clip = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../sidecar/tests/fixtures/names.wav");
     let work = tempfile::tempdir().unwrap();
-    let request = Request { language: "en".into(), model: "fast".into(), names: vec!["Rozali".into(), "Zuhdi".into()] };
+    let request = Request { names: vec!["Rozali".into(), "Zuhdi".into()] };
     let words = transcribe::video(&clip, &request, work.path(), &Default::default(), &mut |_| {}).unwrap();
     let text = words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ");
     assert!(text.contains("Rozali") && text.contains("Zuhdi"), "{text}");

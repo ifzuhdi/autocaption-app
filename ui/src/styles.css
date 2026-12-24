@@ -147,6 +147,7 @@ input[type=text], input[type=number] { user-select: text; }
 .busy { opacity: .5; pointer-events: none; }
 .panel-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 .panel-foot:empty { display: none; }
+.panel-foot > .hint { text-align: center; }
 .lead { padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
 .label { font-size: var(--text-label); font-weight: 500; color: var(--text-2); }
 .empty { padding: 16px 12px; color: var(--text-2); }

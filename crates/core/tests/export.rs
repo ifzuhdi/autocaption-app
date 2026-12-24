@@ -108,3 +108,19 @@ fn the_preview_matches_a_lossless_export() {
         assert!(worst <= 8, "{w}x{h}: preview and export differ by {worst}");
     }
 }
+
+#[test]
+fn an_old_project_with_german_and_indonesian_words_still_exports() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/0.1.5/mixed-languages.json");
+    let project: subtitlein_core::project::Project = serde_json::from_slice(&std::fs::read(fixture).unwrap()).unwrap();
+    let doc = project.history.unwrap().present;
+    let d = tempfile::tempdir().unwrap();
+    let video = make_video(d.path(), "a.mp4", "320x180", &[]);
+    let media = probe(&video).unwrap();
+    let document = ass::build(&doc.timeline(), &doc.style, media.width, media.height, doc.settings.mode);
+    assert!(document.contains("Morgen") && document.contains("pagi"));
+    let out = d.path().join("a_captioned.mp4");
+    let job = Job { video: video.clone(), output: out.clone(), preset: Preset::Best, document, media, overwrite: false };
+    export::run(&job, &AtomicBool::new(false), &mut |_| {}).unwrap();
+    assert!(probe(&out).unwrap().duration > 0.0);
+}

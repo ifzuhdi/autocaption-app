@@ -14,7 +14,7 @@ One line per ticket. Status: todo, in progress, merged or skipped.
 | 08 | feat: transcribe in English with one model | merged | [#68](https://github.com/ifzuhdi/autocaption-app/pull/68) | large-v3 + English aligner only; near-miss names written as names are corrected |
 | 09 | chore: stop shipping PyAV and cuDNN | merged | [#71](https://github.com/ifzuhdi/autocaption-app/pull/71) | PyAV, cuDNN and the Intel stub left out; same words and timings; 109 instead of 189 libraries loaded |
 | 10 | fix: keep word timing across long silences | todo | | |
-| 11 | feat: say when no speech was found | todo | | |
+| 11 | feat: say when no speech was found | merged | [#72](https://github.com/ifzuhdi/autocaption-app/pull/72) | message + Add caption when nothing was heard; player length shown on open |
 | 12 | fix: stop the export when the app closes | merged | [#70](https://github.com/ifzuhdi/autocaption-app/pull/70) | ffmpeg ends with the app; partial export cleaned on close or next start; cancel within 1 s |
 | 13 | fix: check free space before transcribing | merged | [#69](https://github.com/ifzuhdi/autocaption-app/pull/69) | transcription checks free space first and says how much is needed |
 | 14 | feat: download the speech models on first launch | todo | | |

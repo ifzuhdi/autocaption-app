@@ -184,8 +184,9 @@ fn amount(bytes: u64) -> String {
 /// The whole video, `duration` seconds long.
 pub fn video(video: &Path, duration: f64, request: &Request, work: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
     let (python, script) = sidecar()?;
-    if !from_checkout() && !crate::models::status().ready {
-        return Err(AppError::new(ErrorKind::ToolMissing, "The speech model isn't downloaded yet.", "Download it from the start screen, then try again."));
+    if !crate::models::status().ready {
+        let action = if from_checkout() { "Run `npm run models` in the project folder, then try again." } else { "Download it from the start screen, then try again." };
+        return Err(AppError::new(ErrorKind::ToolMissing, "The speech model isn't downloaded yet.", action));
     }
     std::fs::create_dir_all(work).map_err(|e| failed(format!("A working folder couldn't be made ({e})."), "Check that your disk isn't full."))?;
     let needed = space_needed(duration);

@@ -14,6 +14,17 @@ HERE = os.path.dirname(__file__)
 SCRIPT = os.path.join(HERE, "..", "transcribe.py")
 
 
+def models_missing():
+    """Any pinned file not in the project's models folder with its exact size."""
+    root = os.path.join(HERE, "..", "..", "models")
+    rows = json.load(open(os.path.join(HERE, "..", "models.json")))
+    return [r["file"] for r in rows if not os.path.isfile(p := os.path.join(root, r["folder"], r["file"])) or os.path.getsize(p) != r["bytes"]]
+
+
+if models_missing():
+    pytest.exit("The speech models are missing. Run `npm run models` first.", returncode=1)
+
+
 def run(clip, *extra):
     out = subprocess.run([sys.executable, SCRIPT, "--audio", os.path.join(HERE, "fixtures", clip), *extra], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr

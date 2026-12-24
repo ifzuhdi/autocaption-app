@@ -1,0 +1,39 @@
+# Progress
+
+One line per ticket. Status: todo, in progress, merged or skipped.
+
+| # | Title | Status | PR | Note |
+|---|---|---|---|---|
+| 01 | docs: design the model download screen | merged | [#61](https://github.com/ifzuhdi/autocaption-app/pull/61) | Seven states drawn; adds a mockup render and contrast script |
+| 02 | docs: update the mockups for English only | todo | | |
+| 03 | docs: bring the hierarchy note up to date | todo | | |
+| 04 | refactor: rename the app to SubtitleIN | todo | | |
+| 05 | feat: carry over settings from Autocaption | todo | | |
+| 06 | feat: write a format number into projects | todo | | |
+| 07 | refactor: remove redo caption | todo | | |
+| 08 | feat: transcribe in English with one model | todo | | |
+| 09 | chore: stop shipping PyAV and cuDNN | todo | | |
+| 10 | fix: keep word timing across long silences | todo | | |
+| 11 | feat: say when no speech was found | todo | | |
+| 12 | fix: stop the export when the app closes | todo | | |
+| 13 | fix: check free space before transcribing | todo | | |
+| 14 | feat: download the speech models on first launch | todo | | |
+| 15 | feat: resume and recover the model download | todo | | |
+| 16 | chore: fetch the development models with one command | todo | | |
+| 17 | feat: installer states the space needed and asks about models | todo | | |
+| 18 | test: prove the app is offline after the download | todo | | |
+| 19 | test: time transcription on a limited CPU | todo | | |
+| 20 | chore: pin the sidecar's Python packages | todo | | |
+| 21 | chore: set up the public repository structure | todo | | |
+| 22 | docs: add the branch policy and contributing guide | todo | | |
+| 23 | docs: add the PolyForm Perimeter license | todo | | |
+| 24 | docs: add third-party notices | todo | | |
+| 25 | test: use neutral names in the test clips | todo | | |
+| 26 | docs: write the public README | todo | | |
+| 27 | chore: move dev-only files to an ignored local folder | todo | | |
+| 28 | chore: audit secrets, history and private details | todo | | |
+| 29 | chore: build the 1.0.0 installer | todo | | |
+| 30 | test: run the v1 checks on the 1.0.0 installer | todo | | |
+| 31 | test: check 1.0.0 on a clean Windows PC | todo | | |
+| 32 | chore: prepare the v1.0.0 release | todo | | |
+| 33 | chore: go public | todo | | |

@@ -52,7 +52,8 @@ The interface uses the Inter and JetBrains Mono fonts (SIL Open Font License). S
 
 You need:
 
-- [Rust](https://rustup.rs) (stable, MSVC toolchain) and the Visual Studio C++ build tools
+- [Rust](https://rustup.rs) (stable, MSVC toolchain) and the Visual Studio C++ build tools (with CMake)
+- [Git](https://git-scm.com)
 - [Node.js](https://nodejs.org) 20 or newer
 - Python 3.10 (64-bit)
 - [MSYS2](https://www.msys2.org), with FFmpeg and libass: `pacman -S mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-libass`
@@ -68,7 +69,13 @@ py -3.10 -m venv sidecar\.venv
 ```
 
 ```powershell
-sidecar\.venv\Scripts\python.exe -m pip install -r sidecar\requirements.txt
+sidecar\.venv\Scripts\python.exe -m pip install --no-deps -r sidecar\requirements.txt
+```
+
+CTranslate2, the speech engine, is built from source so that no Intel-licensed library is shipped (about 30 minutes, once):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-ctranslate2.ps1
 ```
 
 ```powershell
@@ -87,7 +94,7 @@ Run all tests. The spoken test clips are made with Windows' own voice the first 
 npm test
 ```
 
-Build the installer. It ends up in `release\`:
+Build the installer. It makes the Python environment and builds CTranslate2 first if they are missing; the installer ends up in `release\`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1

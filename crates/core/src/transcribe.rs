@@ -39,8 +39,6 @@ enum Message {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Request {
-    pub language: String,
-    pub model: String,
     pub names: Vec<String>,
 }
 
@@ -120,7 +118,7 @@ pub fn run(mut command: Command, stall: Duration, cancel: &AtomicBool, progress:
                 }
             }
             Err(RecvTimeoutError::Timeout) if heard_at.elapsed() < stall => {}
-            Err(RecvTimeoutError::Timeout) => return Err(failed("Transcription stopped making progress.", "Try again, or choose the fast draft model.")),
+            Err(RecvTimeoutError::Timeout) => return Err(failed("Transcription stopped making progress.", "Close other programs, then try again.")),
             Err(RecvTimeoutError::Disconnected) => return Err(failed("The transcriber stopped unexpectedly.", "Close other programs to free memory, then try again.")),
         }
     }
@@ -181,7 +179,7 @@ pub fn video(video: &Path, request: &Request, work: &Path, cancel: &AtomicBool, 
         return Err(cancelled());
     }
     let mut command = Command::new(python);
-    command.arg("-u").arg(script).arg("--audio").arg(&audio).args(["--language", &request.language, "--model", &request.model]);
+    command.arg("-u").arg(script).arg("--audio").arg(&audio);
     command.env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1");
     if let Some(models) = models() {
         command.env("SUBTITLEIN_MODELS", models);

@@ -23,9 +23,10 @@ fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-/// An exact match ignoring case and spaces always counts; a near miss only when the model
-/// was unsure and the name is long enough that a slip can't turn it into another word.
-fn matches(heard: &[Word], name: &str) -> bool {
+/// An exact match ignoring case and spaces always counts. A near miss counts when the name is
+/// long enough that a slip can't turn it into another word, and the model was unsure or wrote
+/// a name itself (`named`).
+fn matches(heard: &[Word], name: &str, named: bool) -> bool {
     let said: String = heard.iter().map(|w| bare(&w.text)).collect();
     let wanted = bare(name);
     if said == wanted {
@@ -37,7 +38,13 @@ fn matches(heard: &[Word], name: &str) -> bool {
         5..=8 => 1,
         _ => 2,
     };
-    heard.iter().all(|w| f64::from(w.confidence) < UNSURE) && distance(&said, &wanted) <= allowed
+    (named || heard.iter().all(|w| f64::from(w.confidence) < UNSURE)) && distance(&said, &wanted) <= allowed
+}
+
+/// Capitalised mid-sentence, so the model took these words for a name.
+fn written_as_name(words: &[Word], at: usize, count: usize) -> bool {
+    let starts_sentence = at == 0 || words[at - 1].text.trim_end_matches(['"', '\'', ')', '”', '’']).ends_with(['.', '?', '!', '…']);
+    !starts_sentence && words[at..at + count].iter().all(|w| w.text.chars().find(|c| c.is_alphanumeric()).is_some_and(char::is_uppercase))
 }
 
 /// `text` with the punctuation that surrounded `old` and `last`.
@@ -56,7 +63,7 @@ pub fn correct(mut words: Vec<Word>, names: &[String]) -> Vec<Word> {
         let found = names.iter().find_map(|name| {
             let parts: Vec<&str> = name.split_whitespace().collect();
             // The model may also have split one word of the name into two.
-            [parts.len(), parts.len() + 1].into_iter().find(|n| at + n <= words.len() && matches(&words[at..at + n], name)).map(|n| (n, parts))
+            [parts.len(), parts.len() + 1].into_iter().find(|n| at + n <= words.len() && matches(&words[at..at + n], name, written_as_name(&words, at, *n))).map(|n| (n, parts))
         });
         let Some((count, parts)) = found else {
             at += 1;

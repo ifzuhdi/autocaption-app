@@ -16,10 +16,7 @@ MSYS = Path("C:/msys64")
 HUB = Path.home() / ".cache" / "huggingface" / "hub"
 MODELS = {
     "large-v3": "Systran/faster-whisper-large-v3",
-    "large-v3-turbo": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
     "wav2vec2-base-960h": "facebook/wav2vec2-base-960h",
-    "wav2vec2-large-xlsr-53-german": "jonatasgrosman/wav2vec2-large-xlsr-53-german",
-    "wav2vec2-large-xlsr-indonesian": "cahya/wav2vec2-large-xlsr-indonesian",
 }
 
 

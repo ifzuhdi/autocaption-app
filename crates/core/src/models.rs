@@ -20,8 +20,6 @@ pub struct Pinned {
 #[derive(Deserialize)]
 struct Row {
     folder: String,
-    repository: String,
-    commit: String,
     file: String,
     bytes: u64,
 }
@@ -64,8 +62,12 @@ pub fn short_of_space(status: &Status, free: u64) -> Option<AppError> {
     (free < needed).then(|| AppError::new(ErrorKind::DiskSpace, "Not enough disk space", format!("The download needs {} and {} is free. Free {}, then try again.", gb(needed), gb(free), gb(needed - free))))
 }
 
-/// The models folder beside the app, where the transcriber looks.
+/// The models folder beside the app, where the transcriber looks; in a developer's checkout, the
+/// ignored `models` folder that `npm run models` fills.
 pub fn folder() -> Option<PathBuf> {
+    if crate::transcribe::from_checkout() {
+        return Some(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models"));
+    }
     Some(std::env::current_exe().ok()?.parent()?.join("models"))
 }
 
@@ -75,24 +77,9 @@ pub fn free_space() -> Option<u64> {
     folder.ancestors().find(|f| f.exists()).and_then(|f| fs4::available_space(f).ok())
 }
 
-/// A developer's copy finds the pinned models in the download cache of the Python libraries.
-fn in_cache() -> bool {
-    let Some(home) = std::env::var_os("USERPROFILE") else { return false };
-    let hub = Path::new(&home).join(".cache/huggingface/hub");
-    rows().iter().all(|r| {
-        let file = hub.join(format!("models--{}", r.repository.replace('/', "--"))).join("snapshots").join(&r.commit).join(&r.file);
-        std::fs::metadata(file).is_ok_and(|m| m.len() == r.bytes)
-    })
-}
-
-/// Whether captions can be made: the models folder is whole, or a developer's copy has them cached.
+/// Whether captions can be made: every file is in the models folder.
 pub fn status() -> Status {
-    let files = pinned();
-    let mut status = folder().map(|f| status_of(&f, &files)).unwrap_or_else(|| status_of(Path::new(""), &files));
-    if !status.ready && crate::transcribe::from_checkout() && in_cache() {
-        status = Status { ready: true, have: status.total, saved: 0, total: status.total };
-    }
-    status
+    status_of(&folder().unwrap_or_default(), &pinned())
 }
 
 /// The folder the transcriber should load from, when it is whole.

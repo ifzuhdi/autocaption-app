@@ -1,3 +1,4 @@
+mod common;
 use subtitlein_core::engine::Word;
 use subtitlein_core::names::correct;
 
@@ -67,6 +68,7 @@ fn the_always_list_is_kept_tidy_for_the_next_video() {
 /// The real transcriber on a clip that says unusual names well after the start.
 #[test]
 fn unusual_names_late_in_a_clip_are_spelled_as_listed() {
+    common::need_models();
     use subtitlein_core::transcribe::{self, Request};
     let clip = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../sidecar/tests/fixtures/names.wav");
     let work = tempfile::tempdir().unwrap();

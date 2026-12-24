@@ -38,14 +38,17 @@ class Stage:
         emit("progress", stage=self.name, fraction=round(fraction, 4), eta=eta)
 
 
+class NoModels(Exception):
+    pass
+
+
 def model_path(name):
-    """A models folder beside the installed app wins over the developer's download cache."""
-    root = os.environ.get("SUBTITLEIN_MODELS")
-    if root:
-        local = os.path.join(root, name.split("/")[-1])
-        if os.path.isdir(local):
-            return local
-    return name
+    """The models folder beside the installed app, or a developer's, filled by `npm run models`."""
+    root = os.environ.get("SUBTITLEIN_MODELS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models")
+    local = os.path.join(root, name.split("/")[-1].replace("faster-whisper-", ""))
+    if not os.path.isdir(local):
+        raise NoModels(local)
+    return local
 
 
 def read_audio(path):
@@ -227,6 +230,9 @@ def main():
         if segments:
             align(audio, segments)
         emit("result", words=tidy(segments))
+    except NoModels:
+        emit("error", message="The speech model isn't downloaded yet.", action="Download it from the start screen, then try again.")
+        sys.exit(1)
     except MemoryError:
         emit("error", message="The laptop ran out of memory while transcribing.", action="Close other programs, then try again.")
         sys.exit(1)

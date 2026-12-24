@@ -2,7 +2,8 @@
   "bundle": {
     "resources": {
       "../release/stage/ffmpeg/": "ffmpeg/",
-      "../release/stage/sidecar/": "sidecar/"
+      "../release/stage/sidecar/": "sidecar/",
+      "../release/stage/licenses/": "licenses/"
     },
     "windows": { "webviewInstallMode": { "type": "offlineInstaller", "silent": true }, "nsis": { "installerHooks": "installer.nsh" } }
   }

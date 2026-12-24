@@ -111,6 +111,42 @@ def ffmpeg():
     return rows
 
 
+DEPS = ROOT / "release" / "deps"  # sources scripts/build-ctranslate2.ps1 compiles
+
+
+def built():
+    """CTranslate2 and what is compiled into it, from the sources the build script used."""
+    ct2 = sorted(DEPS.glob("CTranslate2-*"))[-1]
+    onednn = sorted(DEPS.glob("oneDNN-*"))[-1]
+    third = ct2 / "third_party"
+
+    def header(path):
+        """A header's leading comment, which holds its license."""
+        lines = []
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("#"):
+                break
+            lines.append(line)
+        target = OUT / "built" / path.stem
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "LICENSE.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    keep("built", "CTranslate2", texts(ct2))
+    keep("built", "oneDNN", texts(onednn) + [onednn / "THIRD-PARTY-PROGRAMS"])
+    keep("built", "spdlog", texts(third / "spdlog"))
+    keep("built", "cpu_features", texts(third / "cpu_features"))
+    for name in ("BS_thread_pool.hpp", "avx_mathfun.h", "avx512_mathfun.h"):
+        header(third / name)
+    return [
+        ("CTranslate2", ct2.name.split("-")[1], "SYSTRAN, OpenNMT", "MIT"),
+        ("oneDNN", onednn.name.split("-")[1], "Intel Corporation and contributors", "Apache-2.0 (Xbyak, ittnotify: BSD-3-Clause; Boost hashing: BSL-1.0)"),
+        ("spdlog (with fmt)", "bundled", "Gabi Melman; Victor Zverovich", "MIT"),
+        ("cpu_features", "bundled", "Google LLC", "Apache-2.0"),
+        ("BS::thread_pool", "bundled", "Barak Shoshany", "MIT"),
+        ("avx_mathfun, avx512_mathfun", "bundled", "Julien Pommier; Marcin Junczys-Dowmunt and others", "zlib, MIT, BSD-2-Clause"),
+    ]
+
+
 def table(head, rows):
     lines = [f"| {' | '.join(head)} |", f"|{'---|' * len(head)}"]
     lines += [f"| {' | '.join(str(c).replace('|', '/') for c in r)} |" for r in rows]
@@ -120,7 +156,7 @@ def table(head, rows):
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
-    r, i, p, f = rust(), interface(), python(), ffmpeg()
+    r, i, p, f, b = rust(), interface(), python(), ffmpeg(), built()
     doc = f"""# Third-party notices
 
 SubtitleIN ships the open-source and third-party pieces below. Each keeps its own license. The installer carries the full license texts in the `licenses` folder of the install directory. `scripts/notices.py` regenerates this file and that folder.
@@ -155,7 +191,13 @@ The speech step runs in a private copy of Python inside the install folder.
 
 {table(("Package", "Version", "Author", "License"), p)}
 
-`torch` and `ctranslate2` include the Intel OpenMP runtime (`libiomp5md.dll`), which Intel licenses under the Intel End User License Agreement for Developer Tools. `numpy` includes OpenBLAS (BSD-3-Clause) and the Microsoft Visual C++ runtime.
+`numpy` includes OpenBLAS (BSD-3-Clause) and the Microsoft Visual C++ runtime. Word timing runs Meta's wav2vec2 model in NumPy (`sidecar/wav2vec2.py`), so no deep learning framework is shipped.
+
+### CTranslate2, built from source
+
+The speech engine, CTranslate2, is compiled from source by `scripts/build-ctranslate2.ps1`. The wheel on PyPI includes Intel's MKL and Intel's OpenMP runtime, which are under Intel licenses; this build uses oneDNN (Apache-2.0) for the math and Microsoft's OpenMP runtime (`vcomp140.dll`, from the Visual C++ redistributable) instead. No Intel-licensed binary is shipped.
+
+{table(("Component", "Version", "Author", "License"), b)}
 
 ## Interface
 

@@ -1,7 +1,7 @@
 mod words;
-use autocaption_core::engine::{Edit, History, Mode};
-use autocaption_core::style::Style;
-use autocaption_core::templates::{Template, Templates};
+use subtitlein_core::engine::{Edit, History, Mode};
+use subtitlein_core::style::Style;
+use subtitlein_core::templates::{Template, Templates};
 use words::*;
 
 fn look(font: &str) -> Template {

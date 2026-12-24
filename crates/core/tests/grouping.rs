@@ -1,5 +1,5 @@
 mod words;
-use autocaption_core::engine::{Document, Mode};
+use subtitlein_core::engine::{Document, Mode};
 use words::*;
 
 #[test]

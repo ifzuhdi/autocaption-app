@@ -1,11 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Autocaption",
+  "productName": "SubtitleIN",
   "version": "0.1.5",
   "identifier": "private.autocaption.app",
   "build": { "frontendDist": "../dist", "devUrl": "http://localhost:1420", "beforeDevCommand": "npm run dev", "beforeBuildCommand": "npm run build" },
   "app": {
-    "windows": [{ "title": "Autocaption", "width": 1440, "height": 900, "minWidth": 1100, "minHeight": 700, "backgroundColor": "#1f1e1d" }],
+    "windows": [{ "title": "SubtitleIN", "width": 1440, "height": 900, "minWidth": 1100, "minHeight": 700, "backgroundColor": "#1f1e1d" }],
     "security": {
       "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: blob:; media-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost",
       "assetProtocol": { "enable": true, "scope": [] }

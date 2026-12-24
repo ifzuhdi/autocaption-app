@@ -71,7 +71,7 @@ fn api() -> Result<&'static Api> {
     static API: OnceLock<std::result::Result<Api, String>> = OnceLock::new();
     API.get_or_init(load_api)
         .as_ref()
-        .map_err(|e| AppError::new(ErrorKind::ToolMissing, format!("The caption drawing library couldn't be loaded ({e})."), "Reinstall Autocaption."))
+        .map_err(|e| AppError::new(ErrorKind::ToolMissing, format!("The caption drawing library couldn't be loaded ({e})."), "Reinstall SubtitleIN."))
 }
 
 /// The caption area of one frame, as straight-alpha RGBA.
@@ -104,7 +104,7 @@ unsafe impl Send for Renderer {}
 impl Renderer {
     pub fn new(width: u32, height: u32) -> Result<Self> {
         let api = api()?;
-        let failed = || AppError::new(ErrorKind::Internal, "The caption preview couldn't start.", "Restart Autocaption.");
+        let failed = || AppError::new(ErrorKind::Internal, "The caption preview couldn't start.", "Restart SubtitleIN.");
         // SAFETY: each pointer is checked before use and freed once in Drop.
         unsafe {
             let library = (api.library_init)();

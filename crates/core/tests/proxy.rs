@@ -1,7 +1,7 @@
 mod common;
-use autocaption_core::error::ErrorKind;
-use autocaption_core::media::probe;
-use autocaption_core::proxy;
+use subtitlein_core::error::ErrorKind;
+use subtitlein_core::media::probe;
+use subtitlein_core::proxy;
 use common::make_video;
 use std::sync::atomic::AtomicBool;
 

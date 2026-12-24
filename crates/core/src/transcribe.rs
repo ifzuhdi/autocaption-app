@@ -82,7 +82,7 @@ impl Drop for Guard {
 pub fn run(mut command: Command, stall: Duration, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<Vec<Word>> {
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     crate::tools::hide_window(&mut command);
-    let child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The transcriber couldn't be started.", "Reinstall Autocaption."))?;
+    let child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The transcriber couldn't be started.", "Reinstall SubtitleIN."))?;
     let mut guard = Guard::new(child);
     let stdout = guard.child.stdout.take().expect("piped");
     let mut stderr = guard.child.stderr.take().expect("piped");
@@ -139,7 +139,7 @@ fn sidecar() -> Result<(PathBuf, PathBuf)> {
             return Ok((python, script));
         }
     }
-    Err(AppError::new(ErrorKind::ToolMissing, "The transcriber is missing.", "Reinstall Autocaption."))
+    Err(AppError::new(ErrorKind::ToolMissing, "The transcriber is missing.", "Reinstall SubtitleIN."))
 }
 
 /// The models folder shipped beside the installed app, when there is one.
@@ -209,7 +209,7 @@ fn listen(video: &Path, part: Option<(f64, f64)>, request: &Request, work: &Path
     command.arg("-u").arg(script).arg("--audio").arg(&audio).args(["--language", &request.language, "--model", &request.model]);
     command.env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1");
     if let Some(models) = models() {
-        command.env("AUTOCAPTION_MODELS", models);
+        command.env("SUBTITLEIN_MODELS", models);
     }
     let names = work.join("names.txt");
     if !request.names.is_empty() {

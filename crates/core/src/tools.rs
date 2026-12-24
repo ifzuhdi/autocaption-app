@@ -6,11 +6,11 @@ use std::process::Command;
 
 pub fn ffmpeg_dir() -> Result<PathBuf> {
     let beside_exe = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.join("ffmpeg")));
-    [std::env::var_os("AUTOCAPTION_FFMPEG_DIR").map(PathBuf::from), beside_exe, Some(PathBuf::from("C:/msys64/ucrt64/bin"))]
+    [std::env::var_os("SUBTITLEIN_FFMPEG_DIR").map(PathBuf::from), beside_exe, Some(PathBuf::from("C:/msys64/ucrt64/bin"))]
         .into_iter()
         .flatten()
         .find(|d| d.join("ffmpeg.exe").is_file())
-        .ok_or_else(|| AppError::new(ErrorKind::ToolMissing, "The video tools are missing.", "Reinstall Autocaption."))
+        .ok_or_else(|| AppError::new(ErrorKind::ToolMissing, "The video tools are missing.", "Reinstall SubtitleIN."))
 }
 
 /// A command for a bundled tool, with its DLL folder first on the path and no console window.

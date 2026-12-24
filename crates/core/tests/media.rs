@@ -1,5 +1,5 @@
 mod common;
-use autocaption_core::{error::ErrorKind, media::probe};
+use subtitlein_core::{error::ErrorKind, media::probe};
 use common::make_video;
 
 #[test]
@@ -20,7 +20,7 @@ fn rotation_metadata_swaps_the_sides() {
     let d = tempfile::tempdir().unwrap();
     let flat = make_video(d.path(), "flat.mp4", "320x180", &[]);
     let turned = d.path().join("turned.mp4");
-    let ok = autocaption_core::tools::command("ffmpeg").unwrap()
+    let ok = subtitlein_core::tools::command("ffmpeg").unwrap()
         .args(["-v", "error", "-y", "-display_rotation", "90", "-i"]).arg(&flat).args(["-c", "copy"]).arg(&turned)
         .status().unwrap().success();
     assert!(ok);

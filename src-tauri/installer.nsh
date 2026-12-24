@@ -13,7 +13,7 @@
       Abort
     ${EndIf}
   ${ElseIfNot} ${FileExists} "$INSTDIR\models\manifest.json"
-    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "The models folder isn't beside the installer, so Autocaption won't be able to transcribe. Put the models folder next to this installer and run it again. Install anyway?" /SD IDOK IDOK continue
+    MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "The models folder isn't beside the installer, so SubtitleIN won't be able to transcribe. Put the models folder next to this installer and run it again. Install anyway?" /SD IDOK IDOK continue
     Abort
     continue:
   ${EndIf}

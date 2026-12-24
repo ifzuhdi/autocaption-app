@@ -1,18 +1,18 @@
-# Autocaption
+# SubtitleIN
 
 A private, offline Windows app that adds finished, burned-in captions to videos exported from DaVinci Resolve.
 
 **Status:** v1 is tagged; its hand check is still to do ([docs/v1-checklist.md](docs/v1-checklist.md)). What has and hasn't been verified is logged in [docs/progress.md](docs/progress.md).
 
-**Next:** version 1.0, a free public release named SubtitleIN. It will be English only, with a small installer that downloads the speech models once. The work is listed in [docs/tickets](docs/tickets/README.md). None of it is built yet, so everything below describes the current version, 0.1.5.
+**Next:** version 1.0, a free public release. It will be English only, with a small installer that downloads the speech models once. The work is listed in [docs/tickets](docs/tickets/README.md). Everything below describes what works now.
 
 ## Install
 
 Keep these two together, for example on a USB drive:
 
 ```
-Autocaption/
-  Autocaption_0.1.5_x64-setup.exe
+SubtitleIN/
+  SubtitleIN_0.1.5_x64-setup.exe
   models/
 ```
 
@@ -62,7 +62,7 @@ sidecar/.venv/Scripts/python.exe scripts/package.py
 npx tauri build --config src-tauri/tauri.release.conf.json
 ```
 
-Then copy `target/release/bundle/nsis/Autocaption_0.1.5_x64-setup.exe` into `release/Autocaption/`, beside `models`.
+Then copy `target/release/bundle/nsis/SubtitleIN_0.1.5_x64-setup.exe` into `release/SubtitleIN/`, beside `models`.
 
 ## Working rules
 

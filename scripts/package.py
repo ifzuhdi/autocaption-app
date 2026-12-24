@@ -37,10 +37,17 @@ def ffmpeg():
     return len(found)
 
 
+# Never used by the transcriber: PyAV and its GPL video libraries (audio arrives decoded),
+# NVIDIA's cuDNN (it runs on the CPU) and Intel's OpenMP stub library.
+NOT_SHIPPED = ("av", "av.libs", "av-*.dist-info", "cudnn64_*.dll", "libiompstubs5md.dll")
+
+
 def python():
     """A self-contained copy of this Python with the transcriber's packages."""
     base, out = Path(sys.base_prefix), STAGE / "sidecar" / "python"
-    out.mkdir(parents=True, exist_ok=True)
+    # From empty each time, so a file left out now isn't kept from an earlier run.
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
     for pattern in ("python.exe", "python*.dll", "vcruntime*.dll", "LICENSE.txt"):
         for file in base.glob(pattern):
             shutil.copy2(file, out / file.name)
@@ -48,7 +55,7 @@ def python():
     shutil.copytree(base / "DLLs", out / "DLLs", ignore=unused, dirs_exist_ok=True)
     shutil.copytree(base / "Lib", out / "Lib", ignore=unused, dirs_exist_ok=True)
     packages = Path(sys.prefix) / "Lib" / "site-packages"
-    shutil.copytree(packages, out / "Lib" / "site-packages", ignore=shutil.ignore_patterns("__pycache__", "*.lib", "include", "pip", "pip-*", "pytest*", "_pytest"), dirs_exist_ok=True)
+    shutil.copytree(packages, out / "Lib" / "site-packages", ignore=shutil.ignore_patterns("__pycache__", "*.lib", "include", "pip", "pip-*", "pytest*", "_pytest", *NOT_SHIPPED), dirs_exist_ok=True)
     # Only these folders are searched: nothing from a Python installed on the laptop.
     version = f"python{sys.version_info.major}{sys.version_info.minor}"
     (out / f"{version}._pth").write_text("DLLs\nLib\nLib\\site-packages\n..\n", encoding="ascii")

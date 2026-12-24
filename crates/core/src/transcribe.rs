@@ -51,14 +51,14 @@ pub fn cancelled() -> AppError {
 }
 
 /// Kills the process, and anything it started, when this is dropped or the app dies.
-struct Guard {
-    child: Child,
+pub(crate) struct Guard {
+    pub(crate) child: Child,
     #[cfg(windows)]
     _job: Option<win32job::Job>,
 }
 
 impl Guard {
-    fn new(child: Child) -> Self {
+    pub(crate) fn new(child: Child) -> Self {
         #[cfg(windows)]
         let job = {
             use std::os::windows::io::AsRawHandle;

@@ -150,6 +150,39 @@ fn expected_size(media: &MediaInfo, preset: Preset) -> u64 {
     (per_second * media.duration) as u64 + 50_000_000
 }
 
+/// The file the export writes into until it is finished.
+pub fn partial_for(output: &Path) -> PathBuf {
+    let mut partial = output.as_os_str().to_owned();
+    partial.push(PARTIAL);
+    PathBuf::from(partial)
+}
+
+const PARTIAL: &str = ".part.mp4";
+
+/// Like [`run`], with the partial file's path kept in `record` while it runs, so that
+/// [`clean_up`] can remove it if the app is killed half way.
+pub fn run_recorded(job: &Job, record: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<()> {
+    if let Some(folder) = record.parent() {
+        let _ = std::fs::create_dir_all(folder);
+    }
+    let _ = std::fs::write(record, partial_for(&job.output).to_string_lossy().as_bytes());
+    let result = run(job, cancel, progress);
+    let _ = std::fs::remove_file(record);
+    result
+}
+
+/// Removes a partial export left on record by an app that didn't finish, then the record.
+/// Only a file ending in the partial suffix is ever removed.
+pub fn clean_up(record: &Path) {
+    if let Ok(text) = std::fs::read_to_string(record) {
+        let partial = Path::new(text.trim());
+        if partial.to_string_lossy().ends_with(PARTIAL) {
+            let _ = std::fs::remove_file(partial);
+        }
+        let _ = std::fs::remove_file(record);
+    }
+}
+
 pub fn run(job: &Job, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<()> {
     if same_file(&job.video, &job.output) {
         return Err(failed("That would overwrite the original video.", "Choose another name or folder."));
@@ -168,9 +201,7 @@ pub fn run(job: &Job, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) 
     }
     let work = tempfile::tempdir().map_err(|e| failed(format!("A working folder couldn't be made ({e})."), "Check that your disk isn't full."))?;
     std::fs::write(work.path().join("captions.ass"), &job.document).map_err(|e| failed(format!("The captions couldn't be written ({e})."), "Check that your disk isn't full."))?;
-    let mut partial = job.output.as_os_str().to_owned();
-    partial.push(".part.mp4");
-    let partial = PathBuf::from(partial);
+    let partial = partial_for(&job.output);
 
     let hardware = job.preset != Preset::Lossless && quick_sync();
     let mut result = encode(job, work.path(), &partial, hardware, cancel, progress);
@@ -217,7 +248,10 @@ fn encode(job: &Job, work: &Path, partial: &Path, hardware: bool, cancel: &Atomi
     };
     command.args(["-movflags", "+faststart", "-progress", "pipe:1"]).arg(absolute(partial));
     command.stdout(Stdio::piped()).stderr(Stdio::piped()).stdin(Stdio::null());
-    let mut child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The video exporter couldn't be started.", "Reinstall SubtitleIN."))?;
+    let child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The video exporter couldn't be started.", "Reinstall SubtitleIN."))?;
+    // FFmpeg goes when the app goes, even if the app is killed.
+    let mut guard = crate::transcribe::Guard::new(child);
+    let child = &mut guard.child;
     let stdout = child.stdout.take().expect("piped");
     let mut stderr = child.stderr.take().expect("piped");
     let errors = std::thread::spawn(move || {
@@ -225,17 +259,32 @@ fn encode(job: &Job, work: &Path, partial: &Path, hardware: bool, cancel: &Atomi
         let _ = stderr.read_to_string(&mut text);
         text
     });
+    // Progress is read on its own thread, so a cancel is noticed at once, not at the next line.
+    let (lines, heard) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(std::result::Result::ok) {
+            if lines.send(line).is_err() {
+                break;
+            }
+        }
+    });
     let started = Instant::now();
-    for line in BufReader::new(stdout).lines().map_while(std::result::Result::ok) {
+    loop {
         if cancel.load(Ordering::Relaxed) {
             let _ = child.kill();
             let _ = child.wait();
             return Err(crate::transcribe::cancelled());
         }
-        if let Some(done) = line.strip_prefix("out_time_us=").and_then(|v| v.parse::<f64>().ok()) {
-            let fraction = (done / 1_000_000.0 / media.duration.max(0.001)).clamp(0.0, 1.0);
-            let eta = (fraction > 0.02).then(|| started.elapsed().as_secs_f64() * (1.0 - fraction) / fraction);
-            progress(&Progress { stage: "exporting".into(), fraction, eta });
+        match heard.recv_timeout(std::time::Duration::from_millis(50)) {
+            Ok(line) => {
+                if let Some(done) = line.strip_prefix("out_time_us=").and_then(|v| v.parse::<f64>().ok()) {
+                    let fraction = (done / 1_000_000.0 / media.duration.max(0.001)).clamp(0.0, 1.0);
+                    let eta = (fraction > 0.02).then(|| started.elapsed().as_secs_f64() * (1.0 - fraction) / fraction);
+                    progress(&Progress { stage: "exporting".into(), fraction, eta });
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
         }
     }
     let status = child.wait().map_err(|_| failed("The export stopped unexpectedly.", "Try again."))?;

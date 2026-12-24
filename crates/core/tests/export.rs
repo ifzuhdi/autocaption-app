@@ -124,3 +124,65 @@ fn an_old_project_with_german_and_indonesian_words_still_exports() {
     export::run(&job, &AtomicBool::new(false), &mut |_| {}).unwrap();
     assert!(probe(&out).unwrap().duration > 0.0);
 }
+
+#[test]
+fn while_exporting_the_partial_file_is_on_record_and_the_record_goes_when_it_ends() {
+    let d = tempfile::tempdir().unwrap();
+    let video = make_video(d.path(), "a.mp4", "320x180", &[]);
+    let out = d.path().join("a_captioned.mp4");
+    let record = d.path().join("data/exporting.txt");
+    let mut seen = Vec::new();
+    export::run_recorded(&job(&video, &out, Preset::Best), &record, &AtomicBool::new(false), &mut |_| seen.push(std::fs::read_to_string(&record).unwrap_or_default())).unwrap();
+    let partial = export::partial_for(&out);
+    assert!(seen.iter().all(|s| Path::new(s.trim()) == partial), "{seen:?}");
+    assert!(!seen.is_empty() && !record.exists() && out.is_file());
+}
+
+#[test]
+fn a_partial_file_left_by_a_crash_is_removed_at_the_next_start() {
+    let d = tempfile::tempdir().unwrap();
+    let partial = export::partial_for(&d.path().join("a_captioned.mp4"));
+    std::fs::write(&partial, b"half a video").unwrap();
+    let record = d.path().join("exporting.txt");
+    std::fs::write(&record, partial.to_string_lossy().as_bytes()).unwrap();
+    export::clean_up(&record);
+    assert!(!partial.exists() && !record.exists());
+    export::clean_up(&record); // nothing on record is fine
+}
+
+#[test]
+fn clean_up_never_removes_a_file_that_is_not_a_partial_export() {
+    let d = tempfile::tempdir().unwrap();
+    let precious = d.path().join("a.mp4");
+    std::fs::write(&precious, b"the original").unwrap();
+    let record = d.path().join("exporting.txt");
+    std::fs::write(&record, precious.to_string_lossy().as_bytes()).unwrap();
+    export::clean_up(&record);
+    assert!(precious.exists() && !record.exists());
+}
+
+#[test]
+fn cancel_stops_a_running_export_within_a_second() {
+    let d = tempfile::tempdir().unwrap();
+    let video = d.path().join("long.mp4");
+    let made = command("ffmpeg").unwrap()
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1920x1080:r=30:d=60", "-f", "lavfi", "-i", "sine=d=60"])
+        .args(["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest"])
+        .arg(&video).status().unwrap();
+    assert!(made.success());
+    let out = d.path().join("long_captioned.mp4");
+    let cancel = std::sync::Arc::new(AtomicBool::new(false));
+    let flag = cancel.clone();
+    let job = job(&video, &out, Preset::Best);
+    let worker = std::thread::spawn(move || export::run(&job, &flag, &mut |_| {}));
+    while !export::partial_for(&out).exists() {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    let asked = std::time::Instant::now();
+    cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+    let e = worker.join().unwrap().unwrap_err();
+    assert!(asked.elapsed() < std::time::Duration::from_secs(1), "took {:?}", asked.elapsed());
+    assert_eq!(e.kind, ErrorKind::Cancelled);
+    assert!(!export::partial_for(&out).exists() && !out.exists());
+}

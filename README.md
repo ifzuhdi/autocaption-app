@@ -18,6 +18,8 @@ SubtitleIN/
 
 Run the installer. It copies the models once (about 8 GB, so have 10 GB free). Nothing is downloaded and nothing else needs installing.
 
+Coming from Autocaption 0.1.x: your recent videos, templates and always-include names are copied over at the first start, and projects next to your videos open as before. The old app and its data are left as they are.
+
 ## Use
 
 1. Drop your DaVinci export onto the window.

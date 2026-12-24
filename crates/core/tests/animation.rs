@@ -1,8 +1,8 @@
 mod words;
-use autocaption_core::engine::Mode;
-use autocaption_core::render::Renderer;
-use autocaption_core::style::{Animation, Style};
-use autocaption_core::ass;
+use subtitlein_core::engine::Mode;
+use subtitlein_core::render::Renderer;
+use subtitlein_core::style::{Animation, Style};
+use subtitlein_core::ass;
 use words::*;
 
 fn built(style: &Style, mode: Mode) -> String {

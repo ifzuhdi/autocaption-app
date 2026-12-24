@@ -199,32 +199,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
-name = "autocaption"
-version = "0.1.0"
-dependencies = [
- "autocaption-core",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
-]
-
-[[package]]
-name = "autocaption-core"
-version = "0.1.0"
-dependencies = [
- "fontdb",
- "fs4",
- "libloading 0.8.9",
- "serde",
- "serde_json",
- "tempfile",
- "win32job",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3050,6 +3024,32 @@ name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+
+[[package]]
+name = "subtitlein"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "subtitlein-core",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+]
+
+[[package]]
+name = "subtitlein-core"
+version = "0.1.0"
+dependencies = [
+ "fontdb",
+ "fs4",
+ "libloading 0.8.9",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "win32job",
+]
 
 [[package]]
 name = "swift-rs"

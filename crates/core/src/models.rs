@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 fn refused(message: &str) -> AppError {
-    AppError::new(ErrorKind::ToolMissing, message, "Run the Autocaption installer again with its models folder beside it.")
+    AppError::new(ErrorKind::ToolMissing, message, "Run the SubtitleIN installer again with its models folder beside it.")
 }
 
 pub fn check(folder: &Path) -> Result<()> {

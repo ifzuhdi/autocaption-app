@@ -1,5 +1,5 @@
 mod words;
-use autocaption_core::engine::{Edit, History, Mode};
+use subtitlein_core::engine::{Edit, History, Mode};
 use words::*;
 
 fn history(script: &str) -> History {

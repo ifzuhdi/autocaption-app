@@ -1,11 +1,11 @@
 mod common;
 mod words;
-use autocaption_core::error::ErrorKind;
-use autocaption_core::export::{self, Job, Preset};
-use autocaption_core::media::probe;
-use autocaption_core::render::Renderer;
-use autocaption_core::tools::command;
-use autocaption_core::{ass, engine::Mode, style::Style};
+use subtitlein_core::error::ErrorKind;
+use subtitlein_core::export::{self, Job, Preset};
+use subtitlein_core::media::probe;
+use subtitlein_core::render::Renderer;
+use subtitlein_core::tools::command;
+use subtitlein_core::{ass, engine::Mode, style::Style};
 use common::make_video;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;

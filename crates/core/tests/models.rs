@@ -1,4 +1,4 @@
-use autocaption_core::models::check;
+use subtitlein_core::models::check;
 
 #[test]
 fn a_missing_incomplete_or_damaged_models_folder_is_explained() {

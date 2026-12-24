@@ -24,5 +24,5 @@ export function topbar({ back, left = [], right = [], end = [] }: TopbarOptions 
     ...end);
 }
 
-export const brand = () => h("span", { class: "brand" }, icon("mark", 18), "Autocaption");
+export const brand = () => h("span", { class: "brand" }, icon("mark", 18), "SubtitleIN");
 export const fileName = (name: string, size?: string): Node[] => [h("span", { class: "name" }, name), ...(size ? [h("span", { class: "meta mono" }, size)] : [])];

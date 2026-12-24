@@ -42,7 +42,7 @@ class Stage:
 
 def model_path(name):
     """A models folder beside the installed app wins over the developer's download cache."""
-    root = os.environ.get("AUTOCAPTION_MODELS")
+    root = os.environ.get("SUBTITLEIN_MODELS")
     if root:
         local = os.path.join(root, name.split("/")[-1])
         if os.path.isdir(local):

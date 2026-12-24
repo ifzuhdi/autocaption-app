@@ -1,5 +1,5 @@
 """Gathers everything the installer needs into release/stage, and the models into
-release/Autocaption/models. Run with the sidecar's Python: sidecar/.venv/Scripts/python.exe."""
+release/SubtitleIN/models. Run with the sidecar's Python: sidecar/.venv/Scripts/python.exe."""
 import json
 import os
 import shutil
@@ -11,7 +11,7 @@ from check_runtime import missing
 
 ROOT = Path(__file__).resolve().parent.parent
 STAGE = ROOT / "release" / "stage"
-MODELS_OUT = ROOT / "release" / "Autocaption" / "models"
+MODELS_OUT = ROOT / "release" / "SubtitleIN" / "models"
 MSYS = Path("C:/msys64")
 HUB = Path.home() / ".cache" / "huggingface" / "hub"
 MODELS = {

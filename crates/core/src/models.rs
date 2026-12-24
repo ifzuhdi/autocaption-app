@@ -40,8 +40,9 @@ pub fn pinned() -> Vec<Pinned> {
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Status {
     pub ready: bool,
-    /// Bytes of whole files already there, and of all of them.
+    /// Bytes of whole files already there, of half-downloaded ones to continue, and of all of them.
     pub have: u64,
+    pub saved: u64,
     pub total: u64,
 }
 
@@ -49,8 +50,18 @@ pub struct Status {
 /// the download checks each file's SHA-256 before it is put in place.
 pub fn status_of(folder: &Path, files: &[Pinned]) -> Status {
     let total = files.iter().map(|f| f.bytes).sum();
-    let have = files.iter().filter(|f| std::fs::metadata(folder.join(&f.folder).join(&f.file)).is_ok_and(|m| m.len() == f.bytes)).map(|f| f.bytes).sum();
-    Status { ready: have == total, have, total }
+    let size = |f: &Pinned, end: &str| std::fs::metadata(folder.join(&f.folder).join(format!("{}{end}", f.file))).map(|m| m.len()).ok();
+    let have = files.iter().filter(|f| size(f, "") == Some(f.bytes)).map(|f| f.bytes).sum();
+    // The downloader starts over a part longer than its file.
+    let saved = files.iter().filter(|f| size(f, "") != Some(f.bytes)).filter_map(|f| size(f, ".part").filter(|&n| n <= f.bytes)).sum();
+    Status { ready: have == total, have, saved, total }
+}
+
+/// Why the rest of the download wouldn't fit in `free` bytes, if it wouldn't.
+pub fn short_of_space(status: &Status, free: u64) -> Option<AppError> {
+    let needed = status.total - status.have - status.saved;
+    let gb = |b: u64| format!("{:.1} GB", b as f64 / 1e9);
+    (free < needed).then(|| AppError::new(ErrorKind::DiskSpace, "Not enough disk space", format!("The download needs {} and {} is free. Free {}, then try again.", gb(needed), gb(free), gb(needed - free))))
 }
 
 /// The models folder beside the app, where the transcriber looks.
@@ -79,7 +90,7 @@ pub fn status() -> Status {
     let files = pinned();
     let mut status = folder().map(|f| status_of(&f, &files)).unwrap_or_else(|| status_of(Path::new(""), &files));
     if !status.ready && crate::transcribe::from_checkout() && in_cache() {
-        status = Status { ready: true, have: status.total, total: status.total };
+        status = Status { ready: true, have: status.total, saved: 0, total: status.total };
     }
     status
 }

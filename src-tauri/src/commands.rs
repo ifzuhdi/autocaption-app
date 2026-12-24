@@ -434,10 +434,8 @@ pub async fn download_models(app: tauri::AppHandle) -> Result<()> {
     let done = tauri::async_runtime::spawn_blocking(move || {
         let to = models::folder().ok_or_else(|| AppError::new(ErrorKind::Internal, "The app's folder couldn't be found.", "Reinstall SubtitleIN."))?;
         let status = models::status_of(&to, &models::pinned());
-        let needed = status.total - status.have;
-        if let Some(free) = models::free_space().filter(|&free| free < needed) {
-            let gb = |b: u64| format!("{:.1} GB", b as f64 / 1e9);
-            return Err(AppError::new(ErrorKind::DiskSpace, "Not enough disk space", format!("The download needs {} and {} is free. Free {}, then try again.", gb(needed), gb(free), gb(needed - free))));
+        if let Some(short) = models::free_space().and_then(|free| models::short_of_space(&status, free)) {
+            return Err(short);
         }
         // A test server can stand in for the real one.
         let source = std::env::var("SUBTITLEIN_MODEL_SOURCE").unwrap_or_else(|_| models::SOURCE.into());

@@ -17,6 +17,7 @@ LANGUAGE = "en"
 MODEL = "large-v3"
 ALIGNER = "facebook/wav2vec2-base-960h"
 UNSURE = 0.3
+PIECE = 30  # seconds of audio the alignment model hears at once; its memory grows with the square
 
 
 def emit(kind, **fields):
@@ -141,18 +142,25 @@ class Aligner:
         placed = {}
         if tokens and len(chunk) >= 400:
             try:
-                values = self.processor(chunk, sampling_rate=RATE, return_tensors="pt").input_values
-                with torch.no_grad():
-                    log_probs = torch.log_softmax(self.model(values).logits, -1)
+                # Heard in pieces, aligned as one: a word the speech model put on the wrong side of a
+                # long pause still finds its sound.
+                parts, times = [], []
+                for a, b in pieces(chunk):
+                    values = self.processor(chunk[a:b], sampling_rate=RATE, return_tensors="pt").input_values
+                    with torch.no_grad():
+                        parts.append(torch.log_softmax(self.model(values).logits, -1))
+                    frames = parts[-1].shape[1]
+                    times += [(begin + a) / RATE + k * (b - a) / RATE / frames for k in range(frames)]
+                times.append((begin + len(chunk)) / RATE)  # each frame's start in seconds, then the end
+                log_probs = torch.cat(parts, 1)
                 blank = self.vocab[self.processor.tokenizer.pad_token]
                 path, scores = torchaudio.functional.forced_align(log_probs, torch.tensor([tokens]), blank=blank)
                 spans = torchaudio.functional.merge_tokens(path[0], scores[0].exp(), blank=blank)
-                seconds = len(chunk) / RATE / log_probs.shape[1]
                 for span, i in zip(spans, owner):
                     if i is not None:
                         first, last = placed.get(i, (span.start, span.end))
                         placed[i] = (min(first, span.start), max(last, span.end))
-                placed = {i: (begin / RATE + a * seconds, begin / RATE + b * seconds) for i, (a, b) in placed.items()}
+                placed = {i: (times[a], times[b]) for i, (a, b) in placed.items()}
             except Exception as error:  # a failed section keeps the speech model's timing
                 print(f"alignment failed: {error}", file=sys.stderr)
                 placed = {}
@@ -161,6 +169,18 @@ class Aligner:
                 word["start"], word["end"] = placed[i]
             else:
                 word["confidence"] = min(word["confidence"], UNSURE)
+
+
+def pieces(audio, longest=PIECE * RATE, window=RATE // 10):
+    """Cuts audio into parts of at most `longest` samples, each cut at the quietest tenth of a second
+    in the last third of the part, so no word is split if a pause is near."""
+    cuts, begin = [0], 0
+    while len(audio) - begin > longest:
+        lo, hi = begin + longest * 2 // 3, begin + longest - window
+        loudness = [float(np.mean(np.abs(audio[i : i + window]))) for i in range(lo, hi + 1, window // 2)]
+        begin = lo + loudness.index(min(loudness)) * (window // 2) + window // 2
+        cuts.append(begin)
+    return list(zip(cuts, cuts[1:] + [len(audio)]))
 
 
 def align(audio, segments):

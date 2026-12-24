@@ -33,6 +33,18 @@ fn an_unsure_near_miss_is_corrected() {
 }
 
 #[test]
+fn a_name_heard_one_slip_from_a_listed_name_is_that_name() {
+    // The model was sure, but it wrote a name mid-sentence: it only misspelled the one listed.
+    assert_eq!(fixed(&[("my", 0.9), ("friend", 0.9), ("Razali.", 0.79)], &["Rozali"]), ["my", "friend", "Rozali."]);
+}
+
+#[test]
+fn a_capital_at_the_start_of_a_sentence_is_not_taken_for_a_name() {
+    assert_eq!(fixed(&[("Done.", 0.9), ("Rosary", 0.95), ("beads", 0.9)], &["Rozali"]), ["Done.", "Rosary", "beads"]);
+    assert_eq!(fixed(&[("Rosaly", 0.95), ("said", 0.9)], &["Rozali"]), ["Rosaly", "said"], "the very first word starts a sentence");
+}
+
+#[test]
 fn a_confident_ordinary_word_that_only_resembles_a_name_is_left_alone() {
     assert_eq!(fixed(&[("macro", 0.95), ("lens", 0.9)], &["Marco"]), ["macro", "lens"]);
     assert_eq!(fixed(&[("mark", 0.3)], &["Marc"]), ["mark"], "short names are only matched exactly");

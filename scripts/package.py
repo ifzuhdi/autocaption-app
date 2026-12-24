@@ -72,7 +72,10 @@ def runtime():
     lacking = missing(out)
     if lacking:
         sys.exit("Not shipped: " + ", ".join(lacking))
-    intel = [str(f.relative_to(STAGE)) for f in STAGE.rglob("*") if f.is_file() and (f.name.lower().startswith(("libiomp", "mkl_", "libmmd", "svml_dispmd")) or f.name.lower().startswith("torch"))]
+    native = lambda f: f.suffix.lower() in (".dll", ".pyd")
+    intel = [str(f.relative_to(STAGE)) for f in STAGE.rglob("*") if f.is_file() and (
+        (native(f) and f.name.lower().startswith(("libiomp", "mkl_", "libmmd", "svml_dispmd", "torch")))
+        or {"torch", "torchaudio"} & {part.lower() for part in f.parts})]
     if intel:
         sys.exit("Intel or PyTorch files would be shipped: " + ", ".join(intel[:5]))
 

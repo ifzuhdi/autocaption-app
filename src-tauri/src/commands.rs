@@ -148,8 +148,9 @@ pub async fn transcribe(app: tauri::AppHandle, mut request: Request, mode: Mode,
     let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart SubtitleIN."))?.join("work");
     let handle = app.clone();
     let from = video.clone();
+    let duration = media.duration;
     let words = tauri::async_runtime::spawn_blocking(move || {
-        transcribe::video(&from, &request, &work, &cancel, &mut |p| {
+        transcribe::video(&from, duration, &request, &work, &cancel, &mut |p| {
             let _ = handle.emit("job", p);
         })
     })

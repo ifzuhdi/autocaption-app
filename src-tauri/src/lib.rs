@@ -13,10 +13,18 @@ pub fn run() {
         .setup(|app| {
             if let Ok(new) = app.path().app_data_dir() {
                 subtitlein_core::carry::carry_over(&new.with_file_name(OLD_IDENTIFIER), &new);
+                subtitlein_core::export::clean_up(&commands::export_record(&new));
             }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![commands::open_video, commands::recent_videos, commands::transcribe, commands::cancel_job, commands::make_preview, commands::add_name, commands::names_list, commands::template_library, commands::list_fonts, commands::edit, commands::step, commands::export_info, commands::export_video, commands::render_frame])
-        .run(tauri::generate_context!())
-        .expect("SubtitleIN could not start");
+        .build(tauri::generate_context!())
+        .expect("SubtitleIN could not start")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { api, .. } = event {
+                if commands::stop_before_exit(app) {
+                    api.prevent_exit();
+                }
+            }
+        });
 }

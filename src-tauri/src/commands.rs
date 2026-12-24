@@ -235,10 +235,11 @@ pub async fn export_video(app: tauri::AppHandle, output: PathBuf, preset: Preset
         let document = session.document().ok_or_else(|| AppError::new(ErrorKind::Export, "There are no captions yet.", "Transcribe the video first."))?;
         export::Job { video: session.video.clone(), media: session.media.clone(), output, preset, document, overwrite }
     };
+    let record = export_record(&app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart SubtitleIN."))?);
     let cancel = state.start_job()?;
     let handle = app.clone();
     let done = tauri::async_runtime::spawn_blocking(move || {
-        export::run(&job, &cancel, &mut |p| {
+        export::run_recorded(&job, &record, &cancel, &mut |p| {
             let _ = handle.emit("job", p);
         })
     })
@@ -305,6 +306,34 @@ pub fn template_library(app: tauri::AppHandle, state: State<AppState>, change: T
         TemplateChange::Default { name, vertical } => library.set_default(vertical, &name)?,
     }
     Ok(library)
+}
+
+/// Where a running export notes its partial file, so a crash can be cleaned up at the next start.
+pub fn export_record(app_data: &std::path::Path) -> std::path::PathBuf {
+    app_data.join("exporting.txt")
+}
+
+/// When the app is asked to close during an export or transcription: cancels it and says to
+/// hold the exit. The app then closes once the export has removed its partial file, within
+/// 2 seconds. The main thread isn't blocked, so the job can finish its last progress message.
+pub fn stop_before_exit(app: &tauri::AppHandle) -> bool {
+    static STOPPING: AtomicBool = AtomicBool::new(false);
+    let state = app.state::<AppState>();
+    let Some(cancel) = state.job.lock().unwrap_or_else(|p| p.into_inner()).clone() else { return false };
+    if STOPPING.swap(true, Ordering::SeqCst) {
+        return false;
+    }
+    cancel.store(true, Ordering::Relaxed);
+    let record = app.path().app_data_dir().map(|data| export_record(&data)).ok();
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while record.as_ref().is_some_and(|r| r.exists()) && std::time::Instant::now() < until {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        app.exit(0);
+    });
+    true
 }
 
 fn names_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf> {

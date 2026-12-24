@@ -221,8 +221,6 @@ pub enum Edit {
     Style { ids: Vec<u32>, patch: Patch },
     /// Regroup the words into another caption mode.
     Mode { mode: Mode },
-    /// The words of one caption as heard again; times are as shown.
-    Redo { id: u32, words: Vec<Word> },
     /// Correct every whole word that reads `find`.
     ReplaceAll { find: String, with: String },
     /// Back to the video's look.
@@ -254,7 +252,6 @@ impl Document {
             }),
             Edit::Add { at, text } => self.add(*at, text),
             Edit::Style { ids, patch } => self.restyle(ids, patch),
-            Edit::Redo { id, words } => self.redo_words(*id, words),
             Edit::ReplaceAll { find, with } => self.replace_all(find, with),
             Edit::Mode { mode } => {
                 self.set_mode(*mode);
@@ -392,27 +389,6 @@ impl Document {
         let mut captions = self.group(&heard);
         captions.extend(self.captions.iter().filter(|c| c.added).cloned().map(|c| Caption { style: None, ..c }));
         self.captions = captions;
-    }
-
-    fn redo_words(&mut self, id: u32, heard: &[Word]) -> Result<()> {
-        if heard.is_empty() {
-            return Err(AppError::new(ErrorKind::Transcription, "No speech was heard in that caption.", "Its text is unchanged."));
-        }
-        let at = self.index(id)?;
-        let shift = self.captions[at].shift;
-        let old = self.captions[at].words.clone();
-        for word in &old {
-            self.word_mut(*word).deleted = true;
-        }
-        let mut ids = Vec::new();
-        for word in heard {
-            let id = self.id();
-            ids.push(id);
-            self.words.push(Word { id, start: word.start - shift, end: word.end - shift, deleted: false, ..word.clone() });
-        }
-        self.words.sort_by(|a, b| a.start.total_cmp(&b.start));
-        self.captions[at].words = ids;
-        Ok(())
     }
 
     fn replace_all(&mut self, find: &str, with: &str) -> Result<()> {

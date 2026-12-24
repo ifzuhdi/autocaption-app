@@ -60,6 +60,17 @@ def threads():
     return psutil.cpu_count(logical=False) or 4
 
 
+def without_pyav():
+    """PyAV isn't shipped: faster-whisper imports it only to decode files, and it gets the audio
+    already decoded. An empty stand-in lets it load."""
+    try:
+        import av  # noqa: F401
+    except ImportError:
+        import types
+
+        sys.modules["av"] = types.ModuleType("av")
+
+
 def run_whisper(model, audio, names, on_progress=None):
     segments, _ = model.transcribe(
         audio,
@@ -85,6 +96,7 @@ def run_whisper(model, audio, names, on_progress=None):
 
 
 def transcribe(audio, names):
+    without_pyav()
     from faster_whisper import WhisperModel
 
     stage = Stage("loading")

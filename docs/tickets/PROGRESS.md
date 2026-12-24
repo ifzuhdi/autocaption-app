@@ -12,7 +12,7 @@ One line per ticket. Status: todo, in progress, merged or skipped.
 | 06 | feat: write a format number into projects | merged | [#66](https://github.com/ifzuhdi/autocaption-app/pull/66) | projects carry format 1; 0.1.5 fixtures pinned by tests |
 | 07 | refactor: remove redo caption | merged | [#67](https://github.com/ifzuhdi/autocaption-app/pull/67) | per-caption transcription removed; whole-video transcribe and undo/redo stay |
 | 08 | feat: transcribe in English with one model | merged | [#68](https://github.com/ifzuhdi/autocaption-app/pull/68) | large-v3 + English aligner only; near-miss names written as names are corrected |
-| 09 | chore: stop shipping PyAV and cuDNN | todo | | |
+| 09 | chore: stop shipping PyAV and cuDNN | merged | [#71](https://github.com/ifzuhdi/autocaption-app/pull/71) | PyAV, cuDNN and the Intel stub left out; same words and timings; 109 instead of 189 libraries loaded |
 | 10 | fix: keep word timing across long silences | todo | | |
 | 11 | feat: say when no speech was found | todo | | |
 | 12 | fix: stop the export when the app closes | merged | [#70](https://github.com/ifzuhdi/autocaption-app/pull/70) | ffmpeg ends with the app; partial export cleaned on close or next start; cancel within 1 s |

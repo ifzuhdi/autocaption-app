@@ -5,6 +5,10 @@ use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+/// The project format this version writes. Files from 0.1.x have no number. Any number is opened,
+/// a higher one from a later version too, and fields this version doesn't know are skipped.
+pub const FORMAT: u32 = 1;
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Project {
@@ -32,9 +36,17 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&temp, path)
 }
 
+/// The file as written: the format number first, then the project.
+#[derive(Serialize)]
+struct Saved<'a> {
+    format: u32,
+    #[serde(flatten)]
+    project: &'a Project,
+}
+
 pub fn save(video: &Path, project: &Project) -> Result<()> {
     let path = path_for(video);
-    serde_json::to_vec(project)
+    serde_json::to_vec(&Saved { format: FORMAT, project })
         .map_err(std::io::Error::from)
         .and_then(|bytes| write_atomic(&path, &bytes))
         .map_err(|e| {

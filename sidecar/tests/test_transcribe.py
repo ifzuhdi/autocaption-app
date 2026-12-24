@@ -85,3 +85,79 @@ def test_a_one_second_clip_with_one_word_gives_that_word():
 
 def test_a_one_second_clip_without_speech_gives_no_words():
     assert run("short-silence.wav")[-1] == {"type": "result", "words": []}
+
+
+def run_measured(path):
+    """Runs the transcriber; returns its words, what it logged, and its peak memory in bytes."""
+    block = (
+        "import ctypes, runpy, sys\n"
+        "from ctypes import wintypes\n"
+        f"sys.argv = [{SCRIPT!r}, '--audio', {str(path)!r}]\n"
+        "try:\n"
+        f"    runpy.run_path({SCRIPT!r}, run_name='__main__')\n"
+        "finally:\n"
+        "    class Counters(ctypes.Structure):\n"
+        "        _fields_ = [('cb', wintypes.DWORD), ('faults', wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in ('peak', 'now', 'a', 'b', 'c', 'd', 'e', 'f')]\n"
+        "    c = Counters(); c.cb = ctypes.sizeof(c)\n"
+        "    ctypes.WinDLL('psapi').GetProcessMemoryInfo(ctypes.WinDLL('kernel32').GetCurrentProcess(), ctypes.byref(c), c.cb)\n"
+        "    print('peak', c.peak, file=sys.stderr)\n"
+    )
+    out = subprocess.run([sys.executable, "-c", block], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr
+    peak = int(re.findall(r"^peak (\d+)$", out.stderr, re.M)[-1])
+    return json.loads(out.stdout.splitlines()[-1])["words"], out.stderr, peak
+
+
+def read_wav(path):
+    with wave.open(str(path)) as w:
+        return np.frombuffer(w.readframes(w.getnframes()), np.int16)
+
+
+def spoken(clip):
+    """Where the voice says each word: its own position, moved to where sound begins (it counts the
+    pause before a sentence as part of the word)."""
+    words = json.load(open(os.path.join(HERE, "fixtures", clip + ".json")))
+    a = read_wav(os.path.join(HERE, "fixtures", clip + ".wav")).astype(float)
+    for word, after in zip(words, words[1:] + [None]):
+        i, stop = int(word["start"] * 16000), int(after["start"] * 16000) if after else len(a)
+        while i + 160 <= stop and np.sqrt(np.mean(a[i : i + 160] ** 2)) < 300:
+            i += 160
+        word["start"] = i / 16000 if i + 160 <= stop else word["start"]
+    return words
+
+
+def bare(text):
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def assert_timed_like(words, reference):
+    assert [bare(w["text"]) for w in words] == [bare(r["text"]) for r in reference]
+    late = [(w["text"], w["start"], r["start"]) for w, r in zip(words, reference) if abs(w["start"] - r["start"]) > 0.15]
+    assert not late, late
+
+
+def test_words_keep_their_timing_across_a_minute_of_silence():
+    words, log, peak = run_measured(os.path.join(HERE, "fixtures", "long-silence.wav"))
+    assert_timed_like(words, spoken("long-silence"))
+    assert "alignment failed" not in log and peak < 4e9
+
+
+def test_fast_speech_gives_every_word_in_order_without_overlaps():
+    words, log, peak = run_measured(os.path.join(HERE, "fixtures", "fast.wav"))
+    assert [bare(w["text"]) for w in words] == [bare(r["text"]) for r in spoken("fast")]
+    assert all(a["end"] <= b["start"] for a, b in zip(words, words[1:]))
+    assert "alignment failed" not in log and peak < 4e9
+
+
+def test_four_minutes_of_silence_stay_under_4_gb(tmp_path):
+    """One sentence from the speech model can span the whole silence; it is aligned in pieces."""
+    a = read_wav(os.path.join(HERE, "fixtures", "long-silence.wav"))
+    cut, extra = 30 * 16000, 180
+    clip = tmp_path / "four-minutes.wav"
+    with wave.open(str(clip), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
+        w.writeframes(np.concatenate([a[:cut], np.zeros(extra * 16000, np.int16), a[cut:]]).tobytes())
+    reference = [dict(r, start=r["start"] + (extra if r["start"] > 30 else 0)) for r in spoken("long-silence")]
+    words, log, peak = run_measured(clip)
+    assert_timed_like(words, reference)
+    assert "alignment failed" not in log and peak < 4e9, peak

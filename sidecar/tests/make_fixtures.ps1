@@ -29,4 +29,27 @@ $voice.SetOutputToWaveFile((Join-Path $out "short-silence.wav"), $fmt)
 $p = New-Object System.Speech.Synthesis.PromptBuilder
 $p.AppendBreak([TimeSpan]::FromSeconds(1))
 $voice.Speak($p)
+# Where the voice starts each word, saved beside the clip: the tests' reference for timing.
+$script:spoken = New-Object System.Collections.ArrayList
+$voice.add_SpeakProgress({ param($s, $e) [void]$script:spoken.Add([ordered]@{ text = $e.Text; start = [math]::Round($e.AudioPosition.TotalSeconds, 3) }) })
+function Save-Spoken($name) {
+    ConvertTo-Json -InputObject @($script:spoken) | Set-Content -Encoding ascii (Join-Path $out "$name.json")
+    $script:spoken.Clear()
+}
+# A minute of silence between two sentences.
+$voice.SetOutputToWaveFile((Join-Path $out "long-silence.wav"), $fmt)
+$p = New-Object System.Speech.Synthesis.PromptBuilder
+$p.AppendText("Today we make coffee with fresh water.")
+$p.AppendBreak([TimeSpan]::FromSeconds(60))
+$p.AppendText("Then we pour it slowly into the cup.")
+$voice.Speak($p)
+Save-Spoken "long-silence"
+# Fast talking.
+$voice.SetOutputToWaveFile((Join-Path $out "fast.wav"), $fmt)
+$p = New-Object System.Speech.Synthesis.PromptBuilder
+$p.AppendText("First we grind the beans, then we heat the water, then we wait a moment, and then we pour the water slowly over the coffee until the cup is full and the kitchen smells good.")
+$voice.Rate = 6
+$voice.Speak($p)
+$voice.Rate = 0
+Save-Spoken "fast"
 $voice.Dispose()

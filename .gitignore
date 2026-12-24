@@ -1,3 +1,14 @@
+# Development notes, specs, plans, prompts and design files (kept on disk, not published)
+docs/
+specs/
+prompts/
+plans/
+.scratch/
+.gstack/
+CLAUDE.md
+AGENTS.md
+.claude/
+
 # Rust / Tauri
 target/
 
@@ -11,8 +22,13 @@ __pycache__/
 .venv/
 venv/
 
-# Speech models
+# Speech models (npm run models)
 models/
+
+# Installers and packaging output
+*.exe
+*.msi
+*.zip
 
 # Videos (small test clips are allowed under tests/fixtures)
 *.mp4
@@ -25,7 +41,11 @@ models/
 .env.*
 .claude/settings.local.json
 
-# Logs, OS and editor files
+# Caches, logs, OS and editor files
+.cache/
+.pytest_cache/
+*.tmp
+*.bak
 *.log
 .DS_Store
 Thumbs.db

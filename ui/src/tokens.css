@@ -1,5 +1,5 @@
-/* Design tokens: the one place for colour, type, space and motion. The app and the design
- * mockups (docs/design/mockups) both load this file, so the two cannot drift apart.
+/* Design tokens: the one place for colour, type, space and motion. The app and the
+ * design mockups both load this file, so the two cannot drift apart.
  *
  * Theme: with no data-theme the app follows Windows. data-theme="light" or "dark" on any
  * element fixes the theme for it and everything inside it. */

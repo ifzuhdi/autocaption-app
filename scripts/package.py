@@ -52,7 +52,7 @@ def python():
     # Only these folders are searched: nothing from a Python installed on the laptop.
     version = f"python{sys.version_info.major}{sys.version_info.minor}"
     (out / f"{version}._pth").write_text("DLLs\nLib\nLib\\site-packages\n..\n", encoding="ascii")
-    for script in ("transcribe.py", "download.py", "models.json"):
+    for script in ("transcribe.py", "wav2vec2.py", "download.py", "models.json"):
         shutil.copy2(ROOT / "sidecar" / script, STAGE / "sidecar" / script)
 
 
@@ -64,11 +64,17 @@ def runtime():
     if not folders:
         sys.exit("The Visual C++ redistributable files were not found. Install the Visual Studio build tools.")
     out = STAGE / "sidecar" / "python"
-    for file in folders[-1].glob("*.dll"):
+    # The C++ runtime, and the OpenMP runtime (vcomp140.dll) that CTranslate2 is built with.
+    for file in [*folders[-1].glob("*.dll"), *folders[-1].parent.glob("Microsoft.VC*.OpenMP/vcomp140.dll")]:
         shutil.copy2(file, out / file.name)
+    if not (out / "vcomp140.dll").exists():
+        sys.exit("vcomp140.dll was not found in the Visual C++ redistributable files.")
     lacking = missing(out)
     if lacking:
         sys.exit("Not shipped: " + ", ".join(lacking))
+    intel = [str(f.relative_to(STAGE)) for f in STAGE.rglob("*") if f.is_file() and (f.name.lower().startswith(("libiomp", "mkl_", "libmmd", "svml_dispmd")) or f.name.lower().startswith("torch"))]
+    if intel:
+        sys.exit("Intel or PyTorch files would be shipped: " + ", ".join(intel[:5]))
 
 
 def size(folder):

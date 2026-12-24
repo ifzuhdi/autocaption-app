@@ -1,6 +1,6 @@
 # Builds the SubtitleIN installer from a clean checkout: release\SubtitleIN_x64-setup.exe
 #   powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
-# Needs Rust (MSVC), the Visual Studio C++ build tools, Node.js, Python 3.10 and MSYS2 with
+# Needs Rust (MSVC), the Visual Studio C++ build tools, git, Node.js, Python 3.10 and MSYS2 with
 # mingw-w64-ucrt-x86_64-ffmpeg and mingw-w64-ucrt-x86_64-libass. The speech model is not
 # bundled: the app downloads it on first launch.
 $ErrorActionPreference = "Stop"
@@ -14,7 +14,7 @@ function Run($exe, [string[]]$arguments) {
 }
 
 Step "Checking the build tools"
-foreach ($tool in "cargo", "npm", "py") {
+foreach ($tool in "cargo", "npm", "py", "git") {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool was not found. See 'For developers' in README.md." }
 }
 foreach ($file in "C:\msys64\ucrt64\bin\ffmpeg.exe", "C:\msys64\ucrt64\bin\libass-9.dll") {
@@ -28,7 +28,11 @@ $python = Join-Path $root "sidecar\.venv\Scripts\python.exe"
 if (-not (Test-Path $python)) {
   Step "Making the Python environment"
   Run "py" @("-3.10", "-m", "venv", "sidecar\.venv")
-  Run $python @("-m", "pip", "install", "--disable-pip-version-check", "-r", "sidecar\requirements.txt")
+  Run $python @("-m", "pip", "install", "--no-deps", "--disable-pip-version-check", "-r", "sidecar\requirements.txt")
+}
+if (-not (Test-Path "sidecar\.venv\Lib\site-packages\ctranslate2\ctranslate2.dll") -or (Test-Path "sidecar\.venv\Lib\site-packages\ctranslate2\libiomp5md.dll")) {
+  Step "Building CTranslate2 without Intel libraries"
+  Run "powershell" @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts\build-ctranslate2.ps1")
 }
 
 Step "Gathering FFmpeg, Python and the C++ runtime"

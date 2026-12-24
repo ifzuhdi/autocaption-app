@@ -47,7 +47,7 @@ function topbar(theme, { back = true, left = "", right = "", end = "" } = {}) {
     ${end}
   </header>`;
 }
-const brand = `<span class="brand">${icon("mark", 18)}Autocaption</span>`;
+const brand = `<span class="brand">${icon("mark", 18)}SubtitleIN</span>`;
 const fileName = (meta = true) => `<span class="name">Rinjani sunrise.mp4</span>${meta ? '<span class="meta mono">3840×2160</span>' : ""}`;
 
 /** The video on its dark stage, with the timecode above and the transport below. */
@@ -64,9 +64,9 @@ function stage({ caption = true, transport = true, time = "00:00:17:01", seek = 
 }
 
 /** The caption track: tools, ruler, clips and the playhead. */
-function timeline({ selected = 3 } = {}) {
+function timeline({ selected = 3, empty = false } = {}) {
   const pps = 38; // pixels per second
-  const clips = [
+  const clips = empty ? [] : [
     [0.6, 3.5, "We left Sembalun at two in the morning.", 0.4, { unsure: true }],
     [4.0, 6.6, "The trail was loose sand and ash,", 0],
     [6.9, 9.2, "three steps up, two steps back.", 2.4, { own: true }],
@@ -81,7 +81,7 @@ function timeline({ selected = 3 } = {}) {
       <span class="spacer"></span>
       <span class="label">Unsure</span>
       <button class="btn ghost icon" aria-label="Previous unsure word" title="Previous unsure word ([)">${icon("prev")}</button>
-      <span class="count mono">2</span>
+      <span class="count mono">${empty ? 0 : 2}</span>
       <button class="btn ghost icon" aria-label="Next unsure word" title="Next unsure word (])">${icon("next")}</button>
       <span class="rule"></span>
       <button class="btn ghost icon" aria-label="Zoom out">${icon("minus")}</button>

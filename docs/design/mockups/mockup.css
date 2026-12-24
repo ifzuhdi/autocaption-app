@@ -169,6 +169,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .word { height: 22px; padding: 0 8px; border: 0; border-radius: var(--radius-chip); background: var(--fill); cursor: pointer; }
 .word.unsure { color: var(--warning-text); box-shadow: inset 0 -2px 0 var(--warning); }
 .word.picked { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+.notice { font-size: var(--text-section); font-weight: 600; }
 .empty { padding: 16px 12px; color: var(--text-2); }
 
 /* More: the advanced options. */
@@ -223,6 +224,7 @@ details.more summary .sub { flex: 1; font-size: var(--text-caption); font-weight
 .alert > div { flex: 1; }
 .alert b { font-weight: 500; margin-right: 8px; }
 .alert .btn { background: var(--surface); color: var(--text); }
+.hint.center { text-align: center; }
 .row-hint { padding-left: calc(var(--row-label) + 8px); }
 .field.tall { height: 64px; }
 .video .grab { position: absolute; left: 5%; right: 5%; top: 77.5%; height: 8%; border: 1px dashed var(--accent); border-radius: 2px; }

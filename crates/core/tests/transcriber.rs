@@ -1,5 +1,5 @@
-use autocaption_core::error::ErrorKind;
-use autocaption_core::transcribe::{run, Progress};
+use subtitlein_core::error::ErrorKind;
+use subtitlein_core::transcribe::{run, Progress};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -11,7 +11,7 @@ fn fake(body: &str) -> Command {
     c
 }
 
-fn go(body: &str, stall: u64, cancel: &AtomicBool) -> (autocaption_core::error::Result<Vec<autocaption_core::engine::Word>>, Vec<Progress>) {
+fn go(body: &str, stall: u64, cancel: &AtomicBool) -> (subtitlein_core::error::Result<Vec<subtitlein_core::engine::Word>>, Vec<Progress>) {
     let mut seen = Vec::new();
     let result = run(fake(body), Duration::from_secs(stall), cancel, &mut |p| seen.push(p.clone()));
     (result, seen)

@@ -1,6 +1,6 @@
 mod words;
-use autocaption_core::engine::{Edit, History, Mode};
-use autocaption_core::{ass, style::Patch};
+use subtitlein_core::engine::{Edit, History, Mode};
+use subtitlein_core::{ass, style::Patch};
 use words::*;
 
 fn patch(json: serde_json::Value) -> Patch {

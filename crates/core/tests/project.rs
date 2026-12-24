@@ -1,7 +1,7 @@
 mod words;
-use autocaption_core::engine::{History, Mode};
-use autocaption_core::error::ErrorKind;
-use autocaption_core::project::{self, Project, Recent};
+use subtitlein_core::engine::{History, Mode};
+use subtitlein_core::error::ErrorKind;
+use subtitlein_core::project::{self, Project, Recent};
 use words::*;
 
 fn sample() -> Project {

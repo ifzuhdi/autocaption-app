@@ -84,7 +84,7 @@ pub fn make(video: &Path, media: &MediaInfo, cache: &Path, cancel: &AtomicBool, 
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    let mut child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The preview couldn't be made.", "Reinstall Autocaption."))?;
+    let mut child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The preview couldn't be made.", "Reinstall SubtitleIN."))?;
     let started = Instant::now();
     for line in BufReader::new(child.stdout.take().expect("piped")).lines().map_while(std::result::Result::ok) {
         if cancel.load(Ordering::Relaxed) {

@@ -1,7 +1,7 @@
 mod words;
-use autocaption_core::engine::Mode;
-use autocaption_core::render::Renderer;
-use autocaption_core::{ass, style::Style};
+use subtitlein_core::engine::Mode;
+use subtitlein_core::render::Renderer;
+use subtitlein_core::{ass, style::Style};
 use words::*;
 
 fn draw(script: &str, mode: Mode, w: u32, h: u32, t: f64) -> Option<(u32, u32, u32, u32)> {

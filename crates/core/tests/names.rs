@@ -1,5 +1,5 @@
-use autocaption_core::engine::Word;
-use autocaption_core::names::correct;
+use subtitlein_core::engine::Word;
+use subtitlein_core::names::correct;
 
 fn heard(words: &[(&str, f32)]) -> Vec<Word> {
     words.iter().enumerate().map(|(i, (t, c))| {
@@ -48,14 +48,14 @@ fn a_merged_word_covers_the_time_of_both() {
 fn the_always_list_is_kept_tidy_for_the_next_video() {
     let d = tempfile::tempdir().unwrap();
     let file = d.path().join("data/names.json");
-    autocaption_core::names::save_always(&file, &[" Rozali ".into(), "".into(), "rozali".into(), "V60".into()]).unwrap();
-    assert_eq!(autocaption_core::names::load_always(&file), ["Rozali", "V60"]);
+    subtitlein_core::names::save_always(&file, &[" Rozali ".into(), "".into(), "rozali".into(), "V60".into()]).unwrap();
+    assert_eq!(subtitlein_core::names::load_always(&file), ["Rozali", "V60"]);
 }
 
 /// The real transcriber on a clip that says unusual names well after the start.
 #[test]
 fn unusual_names_late_in_a_clip_are_spelled_as_listed() {
-    use autocaption_core::transcribe::{self, Request};
+    use subtitlein_core::transcribe::{self, Request};
     let clip = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../sidecar/tests/fixtures/names.wav");
     let work = tempfile::tempdir().unwrap();
     let request = Request { language: "en".into(), model: "fast".into(), names: vec!["Rozali".into(), "Zuhdi".into()] };

@@ -1,13 +1,13 @@
-use autocaption_core::engine::{Document, Edit, History, Mode, Settings, Shown};
-use autocaption_core::transcribe::{self, Request};
-use autocaption_core::error::{AppError, ErrorKind, Result};
-use autocaption_core::media::{probe, MediaInfo};
-use autocaption_core::render::Renderer;
-use autocaption_core::style::Style;
-use autocaption_core::{ass, fonts, names, proxy};
-use autocaption_core::templates::{Template, Templates};
-use autocaption_core::export::{self, Preset};
-use autocaption_core::project::{self, Project, Recent, RecentVideo};
+use subtitlein_core::engine::{Document, Edit, History, Mode, Settings, Shown};
+use subtitlein_core::transcribe::{self, Request};
+use subtitlein_core::error::{AppError, ErrorKind, Result};
+use subtitlein_core::media::{probe, MediaInfo};
+use subtitlein_core::render::Renderer;
+use subtitlein_core::style::Style;
+use subtitlein_core::{ass, fonts, names, proxy};
+use subtitlein_core::templates::{Template, Templates};
+use subtitlein_core::export::{self, Preset};
+use subtitlein_core::project::{self, Project, Recent, RecentVideo};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -90,7 +90,7 @@ pub struct OpenedVideo {
 }
 
 fn recent(app: &tauri::AppHandle) -> Result<Recent> {
-    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart Autocaption."))?;
+    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart SubtitleIN."))?;
     Ok(Recent::at(&dir.join("recent.json")))
 }
 
@@ -145,7 +145,7 @@ pub async fn transcribe(app: tauri::AppHandle, mut request: Request, mode: Mode,
     let typed = names::tidy(&request.names);
     request.names = names::tidy(&[always.clone(), typed.clone()].concat());
     let cancel = state.start_job()?;
-    let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart Autocaption."))?.join("work");
+    let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart SubtitleIN."))?.join("work");
     let handle = app.clone();
     let from = video.clone();
     let words = tauri::async_runtime::spawn_blocking(move || {
@@ -270,7 +270,7 @@ pub async fn list_fonts() -> Vec<String> {
 }
 
 fn templates(app: &tauri::AppHandle) -> Result<Templates> {
-    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart Autocaption."))?;
+    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart SubtitleIN."))?;
     Ok(Templates::load(&dir.join("templates.json")))
 }
 
@@ -307,7 +307,7 @@ pub fn template_library(app: tauri::AppHandle, state: State<AppState>, change: T
 }
 
 fn names_file(app: &tauri::AppHandle) -> Result<std::path::PathBuf> {
-    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart Autocaption."))?;
+    let dir = app.path().app_data_dir().map_err(|_| AppError::new(ErrorKind::Internal, "Your app data folder wasn't found.", "Restart SubtitleIN."))?;
     Ok(dir.join("names.json"))
 }
 
@@ -336,7 +336,7 @@ pub async fn redo_caption(app: tauri::AppHandle, id: u32, language: String, mode
     };
     let request = Request { language, model, names: names::tidy(&[names::load_always(&names_file(&app)?), typed].concat()) };
     let cancel = state.start_job()?;
-    let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart Autocaption."))?.join("work");
+    let work = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart SubtitleIN."))?.join("work");
     let handle = app.clone();
     let from = video.clone();
     let words = tauri::async_runtime::spawn_blocking(move || {
@@ -365,7 +365,7 @@ pub fn add_name(app: tauri::AppHandle, name: String) -> Result<()> {
 }
 
 fn previews(app: &tauri::AppHandle) -> Result<PathBuf> {
-    let dir = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart Autocaption."))?;
+    let dir = app.path().app_cache_dir().map_err(|_| AppError::new(ErrorKind::Internal, "No working folder was found.", "Restart SubtitleIN."))?;
     Ok(dir.join("previews"))
 }
 
@@ -373,7 +373,7 @@ fn previews(app: &tauri::AppHandle) -> Result<PathBuf> {
 fn allow(app: &tauri::AppHandle, file: &std::path::Path) -> Result<()> {
     app.asset_protocol_scope()
         .allow_file(file)
-        .map_err(|_| AppError::new(ErrorKind::Internal, "The video couldn't be opened for playback.", "Restart Autocaption and try again."))
+        .map_err(|_| AppError::new(ErrorKind::Internal, "The video couldn't be opened for playback.", "Restart SubtitleIN and try again."))
 }
 
 #[tauri::command]

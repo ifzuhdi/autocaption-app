@@ -1,6 +1,6 @@
 mod common;
-use autocaption_core::export::{self, Job, Preset};
-use autocaption_core::media::{probe, MediaInfo};
+use subtitlein_core::export::{self, Job, Preset};
+use subtitlein_core::media::{probe, MediaInfo};
 use common::make_video;
 use std::sync::atomic::AtomicBool;
 

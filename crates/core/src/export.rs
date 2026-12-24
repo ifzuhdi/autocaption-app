@@ -217,7 +217,7 @@ fn encode(job: &Job, work: &Path, partial: &Path, hardware: bool, cancel: &Atomi
     };
     command.args(["-movflags", "+faststart", "-progress", "pipe:1"]).arg(absolute(partial));
     command.stdout(Stdio::piped()).stderr(Stdio::piped()).stdin(Stdio::null());
-    let mut child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The video exporter couldn't be started.", "Reinstall Autocaption."))?;
+    let mut child = command.spawn().map_err(|_| AppError::new(ErrorKind::ToolMissing, "The video exporter couldn't be started.", "Reinstall SubtitleIN."))?;
     let stdout = child.stdout.take().expect("piped");
     let mut stderr = child.stderr.take().expect("piped");
     let errors = std::thread::spawn(move || {

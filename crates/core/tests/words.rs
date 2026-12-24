@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-use autocaption_core::engine::{Document, Mode, Settings, Shown, Word};
+use subtitlein_core::engine::{Document, Mode, Settings, Shown, Word};
 
 /// "Hello there. Second" spoken back to back, 0.4 s a word; "|1.5" adds a pause of 1.5 s.
 pub fn speech(script: &str) -> Vec<Word> {

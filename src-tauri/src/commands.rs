@@ -69,13 +69,15 @@ pub struct View {
     pause_threshold: f64,
     /// A mode switch would reset hand timing, splits, merges or single-caption styling.
     has_caption_edits: bool,
+    /// The transcriber heard no speech, so the editor explains the empty track.
+    no_speech: bool,
     can_undo: bool,
     can_redo: bool,
 }
 
 fn view(history: &History) -> View {
     let d = &history.present;
-    View { captions: d.timeline(), mode: d.settings.mode, style: d.style.clone(), line_chars: d.settings.line_chars, pause_threshold: d.settings.pause_threshold, has_caption_edits: d.has_caption_edits(), can_undo: history.can_undo(), can_redo: history.can_redo() }
+    View { captions: d.timeline(), mode: d.settings.mode, style: d.style.clone(), line_chars: d.settings.line_chars, pause_threshold: d.settings.pause_threshold, has_caption_edits: d.has_caption_edits(), no_speech: d.heard_nothing(), can_undo: history.can_undo(), can_redo: history.can_redo() }
 }
 
 #[derive(Serialize)]

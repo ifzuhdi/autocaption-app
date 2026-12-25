@@ -12,6 +12,9 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 import numpy as np
 
+# wav2vec2.py sits beside this script, however Python was started.
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 RATE = 16000
 LANGUAGE = "en"
 MODEL = "large-v3"

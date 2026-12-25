@@ -1,0 +1,39 @@
+# The speech step's Python packages, pinned to the versions the app ships and is tested with.
+# Install with --no-deps: faster-whisper's own list would pull CTranslate2 from PyPI, whose wheel
+# includes Intel's MKL and OpenMP runtime. scripts\build-ctranslate2.ps1 builds CTranslate2 instead.
+anyio==4.16.0
+click==8.5.1
+colorama==0.4.6
+coloredlogs==15.0.1
+exceptiongroup==1.3.2
+faster-whisper==1.2.1
+filelock==4.1.0
+flatbuffers==26.12.11
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.2
+httpcore2==2.14.0
+httpx2==2.14.0
+huggingface-hub==2.8.0
+humanfriendly==10.1
+idna==3.22
+iniconfig==2.3.1
+mpmath==1.3.0
+numpy==2.2.6
+onnxruntime==1.23.2
+packaging==26.4
+pluggy==1.7.0
+protobuf==7.37.1
+psutil==7.2.2
+pygments==2.21.0
+pyreadline3==3.6.1
+pytest==9.2.0
+pyyaml==6.0.5
+safetensors==0.8.0
+sympy==1.14.0
+tokenizers==0.23.3
+tomli==2.5.0
+tqdm==4.70.2
+truststore==0.10.5
+typing-extensions==4.16.0
+setuptools==84.2.1

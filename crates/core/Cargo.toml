@@ -1,6 +1,6 @@
 [package]
 name = "subtitlein-core"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 
 [dependencies]
@@ -10,9 +10,5 @@ libloading = "0.8"
 fs4 = "0.13"
 fontdb = "0.23"
 tempfile = "3"
-
-[dev-dependencies]
-tempfile = "3"
-
-[target.'cfg(windows)'.dependencies]
 win32job = "2"
+

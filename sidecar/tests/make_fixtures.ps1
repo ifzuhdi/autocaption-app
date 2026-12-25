@@ -1,4 +1,4 @@
-# Makes the synthetic speech the tests use (Windows' own voice, so nothing private is committed).
+# Makes the spoken test clips with Windows' own voice. They are not committed: npm test runs this when they are missing.
 Add-Type -AssemblyName System.Speech
 $out = Join-Path $PSScriptRoot "fixtures"
 $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)

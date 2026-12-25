@@ -12,6 +12,9 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 import numpy as np
 
+# wav2vec2.py sits beside this script, however Python was started.
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
 RATE = 16000
 LANGUAGE = "en"
 MODEL = "large-v3"
@@ -113,14 +116,10 @@ class Aligner:
     """Snaps words to the audio with a wav2vec2 model (CTC forced alignment)."""
 
     def __init__(self):
-        import torch
-        from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+        from wav2vec2 import Wav2Vec2
 
-        torch.set_num_threads(threads())
-        path = model_path(ALIGNER)
-        self.processor = Wav2Vec2Processor.from_pretrained(path)
-        self.model = Wav2Vec2ForCTC.from_pretrained(path).eval()
-        self.vocab = self.processor.tokenizer.get_vocab()
+        self.model = Wav2Vec2(model_path(ALIGNER))
+        self.vocab = self.model.vocab
         self.upper = "A" in self.vocab
 
     def spell(self, word):
@@ -129,8 +128,7 @@ class Aligner:
 
     def align(self, audio, words):
         """Retimes `words` in place. Words it cannot place keep their time and are flagged."""
-        import torch
-        import torchaudio
+        from wav2vec2 import forced_align, merge_tokens
 
         begin = max(int((words[0]["start"] - 0.2) * RATE), 0)
         chunk = audio[begin : int((words[-1]["end"] + 0.3) * RATE)]
@@ -149,20 +147,16 @@ class Aligner:
                 # long pause still finds its sound.
                 parts, times = [], []
                 for a, b in pieces(chunk):
-                    values = self.processor(chunk[a:b], sampling_rate=RATE, return_tensors="pt").input_values
-                    with torch.no_grad():
-                        parts.append(torch.log_softmax(self.model(values).logits, -1))
-                    frames = parts[-1].shape[1]
+                    parts.append(self.model.log_probs(chunk[a:b]))
+                    frames = len(parts[-1])
                     times += [(begin + a) / RATE + k * (b - a) / RATE / frames for k in range(frames)]
                 times.append((begin + len(chunk)) / RATE)  # each frame's start in seconds, then the end
-                log_probs = torch.cat(parts, 1)
-                blank = self.vocab[self.processor.tokenizer.pad_token]
-                path, scores = torchaudio.functional.forced_align(log_probs, torch.tensor([tokens]), blank=blank)
-                spans = torchaudio.functional.merge_tokens(path[0], scores[0].exp(), blank=blank)
-                for span, i in zip(spans, owner):
+                blank = self.vocab[self.model.pad]
+                labels, scores = forced_align(np.concatenate(parts), tokens, blank)
+                for (start, end), i in zip(merge_tokens(labels, scores, blank), owner):
                     if i is not None:
-                        first, last = placed.get(i, (span.start, span.end))
-                        placed[i] = (min(first, span.start), max(last, span.end))
+                        first, last = placed.get(i, (start, end))
+                        placed[i] = (min(first, start), max(last, end))
                 placed = {i: (times[a], times[b]) for i, (a, b) in placed.items()}
             except Exception as error:  # a failed section keeps the speech model's timing
                 print(f"alignment failed: {error}", file=sys.stderr)

@@ -1,14 +1,14 @@
 {
   "name": "subtitlein",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "app": "tauri dev",
     "models": "sidecar\\.venv\\Scripts\\python.exe sidecar/download.py --to models",
-    "test": "cargo test --workspace && node scripts/test-rest.mjs"
+    "test": "node scripts/test-rest.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",

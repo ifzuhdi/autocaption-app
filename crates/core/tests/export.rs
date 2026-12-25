@@ -82,9 +82,7 @@ fn the_preview_matches_a_lossless_export() {
             .arg(&video).status().unwrap().success());
         let out = d.path().join(format!("out{w}.mp4"));
         let mut j = job(&video, &out, Preset::Lossless);
-        let mut style = Style::default();
-        style.box_on = true;
-        style.highlight_on = true;
+        let style = Style { box_on: true, highlight_on: true, ..Style::default() };
         j.document = ass::build(&doc("hello there", Mode::Three).timeline(), &style, w, h, Mode::Three);
         export::run(&j, &AtomicBool::new(false), &mut |_| {}).unwrap();
         let frame = |p: &Path| command("ffmpeg").unwrap().args(["-v", "error", "-i"]).arg(p)

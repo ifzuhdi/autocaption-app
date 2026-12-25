@@ -110,12 +110,17 @@ def run_measured(path):
         "    class Counters(ctypes.Structure):\n"
         "        _fields_ = [('cb', wintypes.DWORD), ('faults', wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in ('peak', 'now', 'a', 'b', 'c', 'd', 'e', 'f')]\n"
         "    c = Counters(); c.cb = ctypes.sizeof(c)\n"
-        "    ctypes.WinDLL('psapi').GetProcessMemoryInfo(ctypes.WinDLL('kernel32').GetCurrentProcess(), ctypes.byref(c), c.cb)\n"
+        "    kernel32, psapi = ctypes.WinDLL('kernel32'), ctypes.WinDLL('psapi')\n"
+        "    kernel32.GetCurrentProcess.restype = wintypes.HANDLE\n"
+        "    psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]\n"
+        "    psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb)\n"
         "    print('peak', c.peak, file=sys.stderr)\n"
     )
     out = subprocess.run([sys.executable, "-c", block], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr
     peak = int(re.findall(r"^peak (\d+)$", out.stderr, re.M)[-1])
+    assert peak > 1e8, "the peak memory wasn't measured"
+    assert "no alignment model" not in out.stderr, out.stderr
     return json.loads(out.stdout.splitlines()[-1])["words"], out.stderr, peak
 
 

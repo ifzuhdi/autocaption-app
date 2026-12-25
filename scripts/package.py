@@ -1,6 +1,5 @@
-"""Gathers everything the installer needs into release/stage, and the models into
-release/SubtitleIN/models. Run with the sidecar's Python: sidecar/.venv/Scripts/python.exe."""
-import json
+"""Gathers everything the installer needs into release/stage: FFmpeg, a private Python with the
+speech packages, and Microsoft's C++ runtime. Run with the sidecar's Python: sidecar/.venv/Scripts/python.exe."""
 import os
 import shutil
 import subprocess
@@ -11,9 +10,7 @@ from check_runtime import missing
 
 ROOT = Path(__file__).resolve().parent.parent
 STAGE = ROOT / "release" / "stage"
-MODELS_OUT = ROOT / "release" / "SubtitleIN" / "models"
 MSYS = Path("C:/msys64")
-MODELS = ROOT / "models"  # filled by `npm run models`
 
 
 def ffmpeg():
@@ -55,7 +52,7 @@ def python():
     # Only these folders are searched: nothing from a Python installed on the laptop.
     version = f"python{sys.version_info.major}{sys.version_info.minor}"
     (out / f"{version}._pth").write_text("DLLs\nLib\nLib\\site-packages\n..\n", encoding="ascii")
-    for script in ("transcribe.py", "download.py", "models.json"):
+    for script in ("transcribe.py", "wav2vec2.py", "download.py", "models.json"):
         shutil.copy2(ROOT / "sidecar" / script, STAGE / "sidecar" / script)
 
 
@@ -67,27 +64,20 @@ def runtime():
     if not folders:
         sys.exit("The Visual C++ redistributable files were not found. Install the Visual Studio build tools.")
     out = STAGE / "sidecar" / "python"
-    for file in folders[-1].glob("*.dll"):
+    # The C++ runtime, and the OpenMP runtime (vcomp140.dll) that CTranslate2 is built with.
+    for file in [*folders[-1].glob("*.dll"), *folders[-1].parent.glob("Microsoft.VC*.OpenMP/vcomp140.dll")]:
         shutil.copy2(file, out / file.name)
+    if not (out / "vcomp140.dll").exists():
+        sys.exit("vcomp140.dll was not found in the Visual C++ redistributable files.")
     lacking = missing(out)
     if lacking:
         sys.exit("Not shipped: " + ", ".join(lacking))
-
-
-def models():
-    """The pinned model files, from the project's models folder, beside the installer."""
-    manifest = {}
-    for row in json.loads((ROOT / "sidecar" / "models.json").read_text(encoding="utf-8")):
-        relative = f"{row['folder']}/{row['file']}"
-        source, target = MODELS / relative, MODELS_OUT / relative
-        if not source.is_file() or source.stat().st_size != row["bytes"]:
-            sys.exit("The speech models are missing. Run `npm run models` first.")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.exists() or target.stat().st_size != row["bytes"]:
-            shutil.copyfile(source, target)
-        manifest[relative] = row["bytes"]
-    (MODELS_OUT / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-    return sum(manifest.values())
+    native = lambda f: f.suffix.lower() in (".dll", ".pyd")
+    intel = [str(f.relative_to(STAGE)) for f in STAGE.rglob("*") if f.is_file() and (
+        (native(f) and f.name.lower().startswith(("libiomp", "mkl_", "libmmd", "svml_dispmd", "torch")))
+        or {"torch", "torchaudio"} & {part.lower() for part in f.parts})]
+    if intel:
+        sys.exit("Intel or PyTorch files would be shipped: " + ", ".join(intel[:5]))
 
 
 def size(folder):
@@ -99,4 +89,3 @@ if __name__ == "__main__":
     python()
     runtime()
     print(f"sidecar: {size(STAGE / 'sidecar') / 1e6:.0f} MB", flush=True)
-    print(f"models: {models() / 1e9:.1f} GB", flush=True)

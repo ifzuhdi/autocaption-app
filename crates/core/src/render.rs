@@ -38,14 +38,11 @@ fn load_api() -> std::result::Result<Api, String> {
     let dir = crate::tools::ffmpeg_dir().map_err(|e| e.to_string())?;
     // SAFETY: loading libass runs no code of ours; the signatures below follow ass.h.
     unsafe {
-        #[cfg(windows)]
         let library: Library = {
             use libloading::os::windows::{Library as Win, LOAD_WITH_ALTERED_SEARCH_PATH};
             // Makes Windows look for libass's own DLLs beside it.
             Win::load_with_flags(dir.join("libass-9.dll"), LOAD_WITH_ALTERED_SEARCH_PATH).map_err(|e| e.to_string())?.into()
         };
-        #[cfg(not(windows))]
-        let library = Library::new(dir.join("libass.so.9")).map_err(|e| e.to_string())?;
         macro_rules! symbol {
             ($name:literal) => {
                 *library.get($name).map_err(|e| e.to_string())?

@@ -56,20 +56,18 @@ pub fn cancelled() -> AppError {
 /// Kills the process, and anything it started, when this is dropped or the app dies.
 pub(crate) struct Guard {
     pub(crate) child: Child,
-    #[cfg(windows)]
     _job: Option<win32job::Job>,
 }
 
 impl Guard {
     pub(crate) fn new(child: Child) -> Self {
-        #[cfg(windows)]
         let job = {
             use std::os::windows::io::AsRawHandle;
             let mut limits = win32job::ExtendedLimitInfo::new();
             limits.limit_kill_on_job_close();
             win32job::Job::create_with_limit_info(&limits).ok().filter(|job| job.assign_process(child.as_raw_handle() as isize).is_ok())
         };
-        Self { child, #[cfg(windows)] _job: job }
+        Self { child, _job: job }
     }
 }
 

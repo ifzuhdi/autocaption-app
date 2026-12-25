@@ -183,7 +183,7 @@ Captions use the fonts already installed on your PC; none are bundled for them.
 
 ## FFmpeg and its libraries
 
-`ffmpeg.exe`, `ffprobe.exe` and libass with the libraries they load come from the MSYS2 UCRT64 packages listed here. FFmpeg is built with `--enable-gpl --enable-version3`, so FFmpeg as shipped is under the GNU GPL version 3 or later. It runs as a separate program. The source code for each package at the listed version is published by MSYS2 at https://github.com/msys2/MINGW-packages and https://repo.msys2.org/mingw/sources/.
+`ffmpeg.exe`, `ffprobe.exe` and libass with the libraries they load come from the MSYS2 UCRT64 packages listed here. FFmpeg is built with `--enable-gpl --enable-version3`, so FFmpeg as shipped is under the GNU GPL version 3 or later. It runs as a separate program. The source code for each package at the listed version is attached to the same GitHub Release as the installer (`SubtitleIN-ffmpeg-sources-*.zip`, made by `scripts/ffmpeg-sources.py`), and MSYS2 publishes it at https://repo.msys2.org/mingw/sources/.
 
 {table(("Package", "Version", "Home page", "License"), f)}
 
